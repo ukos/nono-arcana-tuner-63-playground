@@ -176,6 +176,9 @@ button{font-family:inherit;cursor:pointer}
   border:4px solid currentColor;border-radius:8px;padding:6px 18px;transform:rotate(-5deg);
 }
 .stamp.ALLOW{color:var(--teal)} .stamp.HOLD{color:#a87b12} .stamp.REVISE{color:var(--orange)}
+.stamp.ANOMALY{color:var(--charcoal);background:var(--mustard);border-style:double;border-width:6px}
+.stamp-flags{font-size:12.5px;font-weight:900;letter-spacing:.08em;color:var(--orange);margin-top:6px}
+.stamp-flags:empty{display:none}
 .stamp-sub{font-size:13px;font-weight:700;margin-top:8px}
 .stamp-none{color:#9a917e;font-size:13px;font-weight:700;padding-top:20px}
 .action-row{display:flex;gap:10px;flex-wrap:wrap}
@@ -232,7 +235,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <button type="button" class="primary" id="btnStart">はじめから</button>
       <button type="button" id="btnContinue" style="display:none">つづきから</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.1.0 P1 SLICE</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.2.0 (JUDGEMENT v1.1)</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
@@ -359,7 +362,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
 <!-- history overlay -->
 <div class="overlay" id="historyOverlay">
   <div class="sheet">
-    <div class="chead"><h1 style="flex:1">過去の鑑定ログ</h1><button class="small-btn" id="btnCloseHistory" type="button">閉じる</button></div>
+    <div class="chead"><h1 style="flex:1">過去の鑑定ログ</h1><button class="small-btn" id="btnExportJson" type="button">JSON出力</button><button class="small-btn" id="btnCloseHistory" type="button">閉じる</button></div>
     <p class="sub" id="historyMeta"></p>
     <div id="historyBody"></div>
   </div>
@@ -377,28 +380,28 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
 'use strict';
 /* ================= data (GDD Part 1 canonical) ================= */
 const CARDS = [
-{id:0,name:'THE LAUNCH',sub:'未踏の軌道',glyph:'launch',inT:'軽やかな着手。未知の条件を受け入れて一歩目を切る好機。',outT:'準備不足の打ち上げ。勢い任せで足元の確認が抜けている。',inS:'軽やかな着手。一歩目を切る好機。',outS:'準備不足の打ち上げ。足元の確認が抜けている。'},
-{id:1,name:'THE OPERATOR',sub:'管制卓',glyph:'operator',inT:'手元の道具と技術が噛み合う。自分で流れを組み替えられる。',outT:'器用貧乏や空回り。ツマミをいじりすぎて出力が分散している。',inS:'道具と技術が噛み合う。流れを組み替えられる。',outS:'器用貧乏や空回り。出力が分散している。'},
-{id:2,name:'THE RECEIVER',sub:'静音受信',glyph:'receiver',inT:'まだ言葉にならない違和感に答えがある。今は観察と待機。',outT:'情報過多でノイズ混入。直感を疑いすぎるか、閉じこもりすぎ。',inS:'言葉にならない違和感に答えがある。観察と待機。',outS:'情報過多でノイズ混入。閉じこもりすぎ。'},
-{id:3,name:'THE LOUNGE',sub:'温室の恵み',glyph:'lounge',inT:'余裕と手入れが実りを呼ぶ。育てるフェーズ、環境整備が吉。',outT:'甘やかし・停滞。心地よさに留まり、次の判断が鈍っている。',inS:'余裕と手入れが実りを呼ぶ。環境整備が吉。',outS:'甘やかし・停滞。次の判断が鈍っている。'},
-{id:4,name:'THE GRID',sub:'統制グリッド',glyph:'grid',inT:'規律・構造・枠組みが機能する。責任を引き受け、ルールを固定せよ。',outT:'硬直・過剰管理。枠を守ることが目的化し、現場が詰まっている。',inS:'規律と枠組みが機能する。ルールを固定せよ。',outS:'硬直・過剰管理。現場が詰まっている。'},
-{id:5,name:'THE ARCHIVE',sub:'標準規格',glyph:'archive',inT:'先人の手順や定石が最短ルート。信頼できる助言や型に従う。',outT:'形式主義・思い込み。「昔からそうだから」が盲点になっている。',inS:'先人の手順や定石が最短ルート。型に従う。',outS:'形式主義。「昔からそうだから」が盲点。'},
-{id:6,name:'THE LINK',sub:'共鳴回路',glyph:'link',inT:'価値観の一致・良好な連携。相性や納得感を基準に選ぶべき時。',outT:'優柔不断・ミスマッチ。どれかを選ぶのを先送りして消耗している。',inS:'価値観の一致・良好な連携。納得感で選ぶ時。',outS:'優柔不断・ミスマッチ。先送りして消耗。'},
-{id:7,name:'THE THRUST',sub:'推進器',glyph:'thrust',inT:'迷いのない前進。対立する条件を抱えたまま突破できる勢い。',outT:'制御不能・暴走。速度は出ているが、舵取りと減速計画が不在。',inS:'迷いのない前進。抱えたまま突破できる勢い。',outS:'制御不能・暴走。舵取りと減速計画が不在。'},
-{id:8,name:'THE DAMPENER',sub:'緩衝制御',glyph:'dampener',inT:'力で押さず、柔らかな制御で場を収める。粘り強さが勝つ。',outT:'焦り・我慢の限界。無理に抑え込んでいる箇所が波打ち始めている。',inS:'力で押さず、柔らかな制御で収める。粘り強さが勝つ。',outS:'焦り・我慢の限界。抑えた箇所が波打ち始める。'},
-{id:9,name:'THE BEACON',sub:'単独観測',glyph:'beacon',inT:'一度回線を切り、一人で見つめ直すことで輪郭がはっきりする。',outT:'孤立・過度の引きこもり。外からのフィードバックを遮断しすぎ。',inS:'一人で見つめ直すと輪郭がはっきりする。',outS:'孤立・引きこもり。フィードバックを遮断しすぎ。'},
-{id:10,name:'THE ORBIT',sub:'周期の転換',glyph:'orbit',inT:'タイミングの追い風。流れが切り替わる節目なので波に乗る。',outT:'噛み合わせの悪さ。今は無理に逆らわず、次の周期を待つ局面。',inS:'タイミングの追い風。切り替わりの節目、波に乗る。',outS:'噛み合わせの悪さ。次の周期を待つ局面。'},
-{id:11,name:'THE BALANCE',sub:'較正天秤',glyph:'balance',inT:'公平な判定と帳尻合わせ。数字・事実・契約に基づき線を引く。',outT:'偏り・曖昧な決着。感情や都合で目盛りがズレている可能性。',inS:'公平な判定と帳尻合わせ。事実に基づき線を引く。',outS:'偏り・曖昧な決着。目盛りがズレている可能性。'},
-{id:12,name:'THE HOLD',sub:'静止軌道',glyph:'hold',inT:'あえて動かさず、角度を変えて見ることで新しい意味が浮かぶ。',outT:'無意味な忍耐。視点が変わらないまま、ただ時間を消費している。',inS:'動かさず、角度を変えて見ると新しい意味が浮かぶ。',outS:'無意味な忍耐。ただ時間を消費している。'},
-{id:13,name:'THE RESET',sub:'強制終了',glyph:'reset',inT:'役目を終えたものを畳む。余白を作ることで次の信号が入る。',outT:'未練・引きずり。終わらせるべき仕様や関係を手放せていない。',inS:'役目を終えたものを畳む。余白に次の信号が入る。',outS:'未練・引きずり。終わらせるべきものを手放せていない。'},
-{id:14,name:'THE MIXER',sub:'調律混合',glyph:'mixer',inT:'異なる要素のちょうどいい配合。急がず微調整を続けると安定。',outT:'配合の崩れ・ムラ。極端に振れており、中間点を見失っている。',inS:'ちょうどいい配合。微調整を続けると安定。',outS:'配合の崩れ・ムラ。中間点を見失っている。'},
-{id:15,name:'THE LOOP',sub:'帰還ループ',glyph:'loop',inT:'強い執着や魅惑的なショートカット。欲望の正体を自覚すれば扱える。',outT:'依存・抜け出せない反復。分かっているのに止められない癖が稼働中。',inS:'強い執着や魅惑的な近道。自覚すれば扱える。',outS:'依存・抜け出せない反復。止められない癖が稼働中。'},
-{id:16,name:'THE BREAKER',sub:'回路遮断',glyph:'breaker',inT:'前提の崩壊と再配線。痛みを伴うが、誤った構造が一掃される。',outT:'崩壊の先延ばし。小さな警告灯を無視したまま負荷を積み上げている。',inS:'前提の崩壊と再配線。誤った構造が一掃される。',outS:'崩壊の先延ばし。警告灯を無視して負荷を積む。'},
-{id:17,name:'THE NORTH',sub:'指標星',glyph:'north',inT:'遠くても確かな希望と指針。理想のトーンを信じて整える時期。',outT:'現実逃避・期待倒れ。理想ばかり見て、今日の接地感が薄い。',inS:'遠くても確かな希望と指針。理想のトーンで整える。',outS:'現実逃避・期待倒れ。今日の接地感が薄い。'},
-{id:18,name:'THE MIRAGE',sub:'蜃気楼帯',glyph:'mirage',inT:'曖昧な霧の中だが、想像力や感性が研ぎ澄まされている。',outT:'誤認・不安の増幅。影を見て実態以上に怯えている状態。',inS:'曖昧な霧の中だが、感性が研ぎ澄まされている。',outS:'誤認・不安の増幅。実態以上に怯えている。'},
-{id:19,name:'THE SOL',sub:'恒星照射',glyph:'sol',inT:'明快・成功・健全なエネルギー。隠し事なく堂々と進められる。',outT:'眩しすぎ・過信。勢いで細かいリスクを見落としやすくなっている。',inS:'明快・成功・健全なエネルギー。堂々と進める。',outS:'眩しすぎ・過信。細かいリスクを見落としやすい。'},
-{id:20,name:'THE CALL',sub:'再呼出',glyph:'call',inT:'過去の経験や伏線が回収される。本音に呼び戻される再起動の好機。',outT:'過去の焼き直し・躊躇。合図は鳴っているのに応答を先送り中。',inS:'過去の伏線が回収される。再起動の好機。',outS:'過去の焼き直し・躊躇。応答を先送り中。'},
-{id:21,name:'THE COMPLETE',sub:'閉回路完成',glyph:'complete',inT:'ひとつの周期が綺麗に閉じる。達成と統合、次の章への移行。',outT:'未完のループ。あと1割の詰めが甘く、閉じきらないまま残っている。',inS:'周期が綺麗に閉じる。達成と統合、次の章へ。',outS:'未完のループ。あと1割の詰めが甘い。'}
+{id:0,name:'THE LAUNCH',sub:'未踏の軌道',glyph:'launch',inT:'軽やかな着手。未知の条件を受け入れて一歩目を切る好機。',outT:'準備不足の打ち上げ。勢い任せで足元の確認が抜けている。',inS:'初動の波が合う。前提を最小限にして着手を切る。',outS:'助走不足のまま発射。足元の確認と燃料残量を再点検。'},
+{id:1,name:'THE OPERATOR',sub:'管制卓',glyph:'operator',inT:'手元の道具と技術が噛み合う。自分で流れを組み替えられる。',outT:'器用貧乏や空回り。ツマミをいじりすぎて出力が分散している。',inS:'手元と回路が直結。自分で流れを組み替えられる。',outS:'ツマミ過多で空回り。操作を1系統に絞って戻す。'},
+{id:2,name:'THE RECEIVER',sub:'静音受信',glyph:'receiver',inT:'まだ言葉にならない違和感に答えがある。今は観察と待機。',outT:'情報過多でノイズ混入。直感を疑いすぎるか、閉じこもりすぎ。',inS:'沈黙の中に手がかり。今は受信と観察を優先。',outS:'雑音過多で誤読。推測を止め、一次情報だけ残す。'},
+{id:3,name:'THE LOUNGE',sub:'温室の恵み',glyph:'lounge',inT:'余裕と手入れが実りを呼ぶ。育てるフェーズ、環境整備が吉。',outT:'甘やかし・停滞。心地よさに留まり、次の判断が鈍っている。',inS:'環境が育つ局面。余白と手入れが成果を呼ぶ。',outS:'快適さに甘えた停滞。次の判断基準を先に置く。'},
+{id:4,name:'THE GRID',sub:'統制グリッド',glyph:'grid',inT:'規律・構造・枠組みが機能する。責任を引き受け、ルールを固定せよ。',outT:'硬直・過剰管理。枠を守ることが目的化し、現場が詰まっている。',inS:'枠組みが機能する。境界線を明文化して固定。',outS:'枠組みが現場の実態とズレている。例外規定を見直す。'},
+{id:5,name:'THE ARCHIVE',sub:'標準規格',glyph:'archive',inT:'先人の手順や定石が最短ルート。信頼できる助言や型に従う。',outT:'形式主義・思い込み。「昔からそうだから」が盲点になっている。',inS:'定石が最短路。実績ある手順をそのまま適用。',outS:'形式主義の盲点。「前例通り」を一度疑う。'},
+{id:6,name:'THE LINK',sub:'共鳴回路',glyph:'link',inT:'価値観の一致・良好な連携。相性や納得感を基準に選ぶべき時。',outT:'優柔不断・ミスマッチ。どれかを選ぶのを先送りして消耗している。',inS:'噛み合う接続。納得感と相性を軸に選択。',outS:'決断の先送りで消耗。不要な選択肢を切り落とす。'},
+{id:7,name:'THE THRUST',sub:'推進器',glyph:'thrust',inT:'迷いのない前進。対立する条件を抱えたまま突破できる勢い。',outT:'制御不能・暴走。速度は出ているが、舵取りと減速計画が不在。',inS:'迷いなき推進。摩擦を抱えたまま突破できる。',outS:'舵なき加速。減速ポイントと停止条件を決める。'},
+{id:8,name:'THE DAMPENER',sub:'緩衝制御',glyph:'dampener',inT:'力で押さず、柔らかな制御で場を収める。粘り強さが勝つ。',outT:'焦り・我慢の限界。無理に抑え込んでいる箇所が波打ち始めている。',inS:'静かな制動。柔らかな制御で場を収める。',outS:'抑え込みの限界。負荷の逃がし道を先に作る。'},
+{id:9,name:'THE BEACON',sub:'単独観測',glyph:'beacon',inT:'一度回線を切り、一人で見つめ直すことで輪郭がはっきりする。',outT:'孤立・過度の引きこもり。外からのフィードバックを遮断しすぎ。',inS:'単独観測が冴える。回線を切って輪郭を出す。',outS:'孤立と過遮断。外部の目線を1点だけ入れる。'},
+{id:10,name:'THE ORBIT',sub:'周期の転換',glyph:'orbit',inT:'タイミングの追い風。流れが切り替わる節目なので波に乗る。',outT:'噛み合わせの悪さ。今は無理に逆らわず、次の周期を待つ局面。',inS:'周期が切り替わる。流れの変わり目に乗る。',outS:'位相のズレ。無理に押さず次の周期を待つ。'},
+{id:11,name:'THE BALANCE',sub:'較正天秤',glyph:'balance',inT:'公平な判定と帳尻合わせ。数字・事実・契約に基づき線を引く。',outT:'偏り・曖昧な決着。感情や都合で目盛りがズレている可能性。',inS:'帳尻が合う。数値・事実・契約で線を引く。',outS:'目盛りの偏り。感情や都合を差し引いて再計算。'},
+{id:12,name:'THE HOLD',sub:'静止軌道',glyph:'hold',inT:'あえて動かさず、角度を変えて見ることで新しい意味が浮かぶ。',outT:'無意味な忍耐。視点が変わらないまま、ただ時間を消費している。',inS:'静止軌道で再解釈。角度を変えると鍵が見える。',outS:'惰性の待機。視点が変わらないなら撤退も検討。'},
+{id:13,name:'THE RESET',sub:'強制終了',glyph:'reset',inT:'役目を終えたものを畳む。余白を作ることで次の信号が入る。',outT:'未練・引きずり。終わらせるべき仕様や関係を手放せていない。',inS:'不要な前提を切って回線を空ける。',outS:'未練による引きずり。終わらせる対象を確定する。'},
+{id:14,name:'THE MIXER',sub:'調律混合',glyph:'mixer',inT:'異なる要素のちょうどいい配合。急がず微調整を続けると安定。',outT:'配合の崩れ・ムラ。極端に振れており、中間点を見失っている。',inS:'配合が安定。微調整を重ねて最適点へ。',outS:'振れ幅が過大。極端な案を外して中庸へ戻す。'},
+{id:15,name:'THE LOOP',sub:'帰還ループ',glyph:'loop',inT:'強い執着や魅惑的なショートカット。欲望の正体を自覚すれば扱える。',outT:'依存・抜け出せない反復。分かっているのに止められない癖が稼働中。',inS:'強い引力と近道。構造を自覚すれば扱える。',outS:'抜け出せない反復。癖のトリガーを遮断する。'},
+{id:16,name:'THE BREAKER',sub:'回路遮断',glyph:'breaker',inT:'前提の崩壊と再配線。痛みを伴うが、誤った構造が一掃される。',outT:'崩壊の先延ばし。小さな警告灯を無視したまま負荷を積み上げている。',inS:'前提の刷新。古い配線が切れて次が開く。',outS:'小さな歪みを放置したままの稼働。早期停止が吉。'},
+{id:17,name:'THE NORTH',sub:'指標星',glyph:'north',inT:'遠くても確かな希望と指針。理想のトーンを信じて整える時期。',outT:'現実逃避・期待倒れ。理想ばかり見て、今日の接地感が薄い。',inS:'遠い指標が灯る。トーンを揃えて整える。',outS:'理想先行で接地不足。今日の完了条件を小さくする。'},
+{id:18,name:'THE MIRAGE',sub:'蜃気楼帯',glyph:'mirage',inT:'曖昧な霧の中だが、想像力や感性が研ぎ澄まされている。',outT:'誤認・不安の増幅。影を見て実態以上に怯えている状態。',inS:'曖昧な霧で感性が冴える。仮説として扱う。',outS:'影の過大評価。実態と不安を分けて切り分ける。'},
+{id:19,name:'THE SOL',sub:'恒星照射',glyph:'sol',inT:'明快・成功・健全なエネルギー。隠し事なく堂々と進められる。',outT:'眩しすぎ・過信。勢いで細かいリスクを見落としやすくなっている。',inS:'明快な出力。隠さず進めて手応えを得る。',outS:'過信と眩しさ。端っこのリスク確認を忘れない。'},
+{id:20,name:'THE CALL',sub:'再呼出',glyph:'call',inT:'過去の経験や伏線が回収される。本音に呼び戻される再起動の好機。',outT:'過去の焼き直し・躊躇。合図は鳴っているのに応答を先送り中。',inS:'伏線と再起動。過去の合図に応答する時。',outS:'焼き直しと躊躇。今やる理由を再定義する。'},
+{id:21,name:'THE COMPLETE',sub:'閉回路完成',glyph:'complete',inT:'ひとつの周期が綺麗に閉じる。達成と統合、次の章への移行。',outT:'未完のループ。あと1割の詰めが甘く、閉じきらないまま残っている。',inS:'閉回路が完成。区切りをつけて次章へ。',outS:'未完の残響。最後の1割を詰めてから閉じる。'}
 ];
 const SLOT_NAMES = ['VERDICT','FACT','RISK','ACTION'];
 const SLOT_SUBS = ['結論','現状・前提','盲点・リスク','次の一手'];
@@ -422,19 +425,27 @@ function drawCard(usedIds, rng){
   if (!pool.length) return null;
   return pool[Math.floor(rng() * pool.length)];
 }
-/* Spec v0.1 judgement: HOLD priority.
-   1) REVISE: verdict OUT and evidence-in <= 1
-   2) ALLOW: verdict IN and (evidence-in == 3, or evidence-in == 2 and RISK IN)
-   3) HOLD: everything else. cards = [{phase} x4] in slot order. */
-function computeReviewStatus(cards){
-  const vIn = cards[0].phase === PHASE_IN;
-  const ev = cards.slice(1);
-  const evIn = ev.filter(c => c.phase === PHASE_IN).length;
-  const riskIn = cards[2].phase === PHASE_IN;
-  if (!vIn && evIn <= 1) return 'REVISE';
-  if (vIn && (evIn === 3 || (evIn === 2 && riskIn))) return 'ALLOW';
-  return 'HOLD';
+/* Spec v0.2 judgement (GDD v1.1 engine, priority order):
+   1) ANOMALY: all 4 OUT
+   2) ALLOW (OVERRIDE): verdict OUT and evidence-in == 3
+   3) ALLOW: verdict IN and evidence-in >= 2
+   4) REVISE: verdict OUT and total-in <= 1 (ANOMALY excluded above)
+   5) HOLD: everything else.
+   Returns { status, overrideFlag, flaggedSlots } — flaggedSlots are the
+   OUT evidence slots (FACT/RISK/ACTION). cards = [{phase} x4] in slot order. */
+function evaluateReview(cards){
+  const phases = cards.map(c => c.phase);
+  const inCount = phases.filter(p => p === PHASE_IN).length;
+  const vIn = phases[0] === PHASE_IN;
+  const evIn = phases.slice(1).filter(p => p === PHASE_IN).length;
+  const flaggedSlots = SLOT_NAMES.slice(1).filter((_, i) => phases[i+1] === PHASE_OUT);
+  if (inCount === 0) return { status:'ANOMALY', overrideFlag:false, flaggedSlots:['ALL-OUT'] };
+  if (!vIn && evIn === 3) return { status:'ALLOW', overrideFlag:true, flaggedSlots:[] };
+  if (vIn && evIn >= 2) return { status:'ALLOW', overrideFlag:false, flaggedSlots };
+  if (!vIn && inCount <= 1) return { status:'REVISE', overrideFlag:false, flaggedSlots };
+  return { status:'HOLD', overrideFlag:false, flaggedSlots };
 }
+function computeReviewStatus(cards){ return evaluateReview(cards).status; }
 function jstIso(d){
   const j = new Date(d.getTime() + (9*60 + d.getTimezoneOffset())*60000);
   const p = n => String(n).padStart(2,'0');
@@ -448,31 +459,44 @@ function jstDateKey(d){
 function buildLogEntry(state, now){
   const day = jstDateKey(now);
   const seq = String(state.daySeq).padStart(3,'0');
+  const review = evaluateReview(state.cards);
   return {
-    schemaVersion: '1.0',
+    schemaVersion: '1.1',
     readingId: day.replace(/-/g,'') + '_' + seq,
     timestamp: jstIso(now),
     query: state.query || '今日の運勢',
-    reviewStatus: computeReviewStatus(state.cards),
+    reviewStatus: review.status,
+    overrideFlag: review.overrideFlag,
+    flaggedSlots: review.flaggedSlots,
     cards: state.cards.map((c,i)=>({ slot: SLOT_NAMES[i], id: c.id, name: c.name, phase: c.phase }))
   };
 }
 /* migrate a prototype-era log entry ({num,status:'ALLOW // 承認',timestamp:locale}) to spec schema; returns null if already new or unusable */
 function migrateLogEntry(e){
   if (!e || typeof e !== 'object') return null;
-  if (e.schemaVersion && Array.isArray(e.cards) && e.cards.length && 'id' in e.cards[0]) return e;
+  if (e.schemaVersion && Array.isArray(e.cards) && e.cards.length && 'id' in e.cards[0]){
+    if (typeof e.overrideFlag !== 'boolean' || !Array.isArray(e.flaggedSlots)){
+      const r = evaluateReview(e.cards);
+      return Object.assign({}, e, { overrideFlag: r.overrideFlag, flaggedSlots: r.flaggedSlots });
+    }
+    return e;
+  }
   if (!Array.isArray(e.cards) || !e.cards.length || !('num' in e.cards[0])) return null;
   const code = String(e.status||'').split(' ')[0];
+  const mapped = e.cards.map((c,i)=>{
+    const card = CARDS.find(x=>x.id===Number(c.num)) || CARDS[0];
+    return { slot: SLOT_NAMES[i] || ('SLOT'+i), id: card.id, name: card.name, phase: c.phase===PHASE_IN?PHASE_IN:PHASE_OUT };
+  });
+  const r = mapped.length === 4 ? evaluateReview(mapped) : { overrideFlag:false, flaggedSlots:[] };
   return {
-    schemaVersion: '1.0',
+    schemaVersion: '1.1',
     readingId: 'legacy_' + String(e.timestamp||'').replace(/\D/g,'').slice(0,14),
     timestamp: String(e.timestamp||''),
     query: e.query || '',
-    reviewStatus: ['ALLOW','HOLD','REVISE'].includes(code) ? code : 'HOLD',
-    cards: e.cards.map((c,i)=>{
-      const card = CARDS.find(x=>x.id===Number(c.num)) || CARDS[0];
-      return { slot: SLOT_NAMES[i] || ('SLOT'+i), id: card.id, name: card.name, phase: c.phase===PHASE_IN?PHASE_IN:PHASE_OUT };
-    })
+    reviewStatus: ['ALLOW','HOLD','REVISE','ANOMALY'].includes(code) ? code : 'HOLD',
+    overrideFlag: r.overrideFlag,
+    flaggedSlots: r.flaggedSlots,
+    cards: mapped
   };
 }
 function glyphSVG(glyph, color){
@@ -612,9 +636,12 @@ function renderSlots(){
   }
   const area = $('stampArea');
   if (state.done){
-    const code = computeReviewStatus(state.cards);
-    const sub = code==='ALLOW' ? '承認・前進可' : code==='HOLD' ? '条件付き・要確認' : '見直し・待機推奨';
-    area.innerHTML = '<span class="stamp '+code+'">'+code+'</span><p class="stamp-sub">'+sub+' ― ログに保存しました</p>';
+    const r = evaluateReview(state.cards);
+    const code = r.status;
+    const sub = code==='ALLOW' ? (r.overrideFlag ? '承認（OVERRIDE）・前提を覆す強い追い風' : '承認・前進可')
+      : code==='HOLD' ? '条件付き・要確認' : code==='REVISE' ? '見直し・待機推奨' : '特例・要観測（全4枚が逆相）';
+    const flags = r.flaggedSlots.length ? '<p class="stamp-flags">FLAGS: ' + r.flaggedSlots.join(', ') + ' ― 要再点検</p>' : '';
+    area.innerHTML = '<span class="stamp '+code+'">'+code+(r.overrideFlag?' (OVERRIDE)':'')+'</span><p class="stamp-sub">'+sub+' ― ログに保存しました</p>' + flags;
   } else {
     const n = state.cards.filter(Boolean).length;
     area.innerHTML = '<p class="stamp-none">排出 '+n+' / 4 ― 4枚そろうと総合判定が刻印されます</p>';
@@ -787,16 +814,22 @@ function tryEject(){
 /* ---- report / history ---- */
 function openReport(){
   if (!state.done) return;
-  const code = computeReviewStatus(state.cards);
-  $('reportMeta').textContent = '問い：' + (state.query || '今日の運勢') + ' ／ 総合判定：' + code;
+  const review = evaluateReview(state.cards);
+  const code = review.status;
+  $('reportMeta').textContent = '問い：' + (state.query || '今日の運勢') + ' ／ 総合判定：' + code +
+    (review.overrideFlag ? ' (OVERRIDE)' : '') +
+    (review.flaggedSlots.length ? ' ／ FLAGS: ' + review.flaggedSlots.join(', ') : '');
   $('reportBody').innerHTML = state.cards.map((c,i)=>{
     const card = CARDS.find(x=>x.id===c.id);
     const isIn = c.phase===PHASE_IN;
     return '<div class="report-card"><h3>'+SLOT_NAMES[i]+'（'+SLOT_SUBS[i]+'） ― '+(isIn?'IN-PHASE（同相）':'OUT-OF-PHASE（逆相）')+'</h3>'+
       '<p class="rc-name">'+String(card.id).padStart(2,'0')+' '+card.name+'（'+card.sub+'）</p>'+
       '<p class="rc-text">'+(isIn?card.inT:card.outT)+'</p></div>';
-  }).join('') + '<div class="report-card"><h3>REVIEW STATUS</h3><p class="rc-name">'+code+'</p>'+
-    '<p class="rc-text">'+(code==='ALLOW'?'承認・前進可。同相がそろい、波が噛み合っている鑑定です。':code==='HOLD'?'条件付き・要確認。同相と逆相が拮抗し、確認してから進むべき点がある鑑定です。':'見直し・待機推奨。結論も証跡も逆相が優勢な鑑定です。')+'</p></div>';
+  }).join('') + '<div class="report-card"><h3>REVIEW STATUS</h3><p class="rc-name">'+code+(review.overrideFlag?' (OVERRIDE)':'')+'</p>'+
+    '<p class="rc-text">'+(code==='ALLOW' ? (review.overrideFlag ? '承認（OVERRIDE）。証跡3枚がすべて同相のため、結論の逆相を上書きして前進可。前提の刷新を伴う突破です。' : '承認・前進可。結論は同相で、証跡の過半が裏付けています。'+(review.flaggedSlots.length ? '残る ' + review.flaggedSlots.join(', ') + ' のみ軽く確認して進行可。' : '全証跡が整合しています。'))
+      : code==='HOLD' ? '条件付き・要確認。結論と証跡が拮抗しています。'+(review.flaggedSlots.length ? review.flaggedSlots.join(' / ') + ' を再点検してから着手してください。' : '結論の逆相を要確認。')
+      : code==='REVISE' ? '見直し・待機推奨。結論・証跡ともに逆相優勢です。今日は着手せず、問いの切り分けと再チューニングを推奨します。'
+      : '特例・要観測。全4枚が逆相です。外部ノイズや前提そのものの誤認が疑われるため、観測ログとして保留してください。')+'</p></div>';
   $('reportOverlay').classList.add('open');
 }
 function openHistory(){
@@ -804,7 +837,8 @@ function openHistory(){
   $('historyMeta').textContent = logs.length ? ('保存件数：' + logs.length + '件（最大50件）') : 'まだ鑑定ログがありません。';
   $('historyBody').innerHTML = logs.map(e=>
     '<div class="log-item"><div class="li-date">'+e.timestamp+' ／ '+e.readingId+'</div>'+
-    '<div class="li-q">問い：'+(e.query||'―')+' ／ 判定：'+e.reviewStatus+'</div>'+
+    '<div class="li-q">問い：'+(e.query||'―')+' ／ 判定：'+e.reviewStatus+(e.overrideFlag?' (OVERRIDE)':'')+'</div>'+
+    (e.flaggedSlots && e.flaggedSlots.length ? '<div class="li-cards" style="color:var(--orange);font-weight:700">FLAGS: '+e.flaggedSlots.join(', ')+'</div>' : '')+
     '<div class="li-cards">'+e.cards.map(c=>c.slot+': '+c.name+'（'+(c.phase===PHASE_IN?'同相':'逆相')+'）').join('<br>')+'</div></div>'
   ).join('') || '<p>鑑定を完了すると、ここに記録が残ります。</p>';
   $('historyOverlay').classList.add('open');
@@ -845,6 +879,14 @@ function init(){
   $('btnContinue').addEventListener('click', resumeProgress);
   $('btnToTitle').addEventListener('click', ()=>{ saveProgress(); showScreen('title'); refreshContinue(); });
   $('btnHistory').addEventListener('click', openHistory);
+  $('btnExportJson').addEventListener('click', ()=>{
+    const payload = JSON.stringify({ app: "ARCANA TUNER '63", schemaVersion: '1.1', exportedAt: jstIso(new Date()), logs: loadLogs() }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'arcana_tuner_63_logs.json'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  });
   $('btnCloseHistory').addEventListener('click', ()=>$('historyOverlay').classList.remove('open'));
   $('btnReport').addEventListener('click', openReport);
   $('btnCloseReport').addEventListener('click', ()=>$('reportOverlay').classList.remove('open'));
