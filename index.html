@@ -1,10 +1,909 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ARCANA TUNER '63</title>
+<meta name="description" content="1963年の軌道観測所の真空管＆パンチカード式タロットリーディング機を操作する、証跡レビュー式タロット。">
+<style>
+:root{
+  --ivory:#F2EBE0; --teal:#1F6E78; --orange:#D95B30; --mustard:#E0A526;
+  --charcoal:#2B2A29; --panel:#FBF7EC; --line:#2B2A29;
+  --shadow:4px 4px 0 rgba(43,42,41,.85);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+  background:#232120; color:var(--charcoal);
+}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:520px;margin:0 auto;min-height:100dvh;background:var(--ivory);
+  background-image:radial-gradient(rgba(43,42,41,.05) 1px, transparent 1px);
+  background-size:5px 5px;
+  padding:calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  box-shadow:0 0 0 1px #111}
+@media (min-width:760px){ .wrap{max-width:880px} }
+/* ---------- title screen (standard v1.1) ---------- */
+#titleScreen{display:block}
+#consoleScreen{display:none}
+.logo-plate{
+  border:3px solid var(--line); background:var(--panel); box-shadow:var(--shadow);
+  padding:28px 16px 22px; text-align:center; margin-top:6px; position:relative;
+}
+.logo-plate::before,.logo-plate::after{
+  content:""; position:absolute; top:8px; width:9px; height:9px; border-radius:50%;
+  background:var(--ivory); border:2px solid var(--line);
+}
+.logo-plate::before{left:10px} .logo-plate::after{right:10px}
+.logo-kicker{font-size:11px;letter-spacing:.34em;color:var(--teal);font-weight:700;margin:0 0 8px}
+.logo-main{font-size:40px;line-height:1.08;font-weight:900;letter-spacing:.04em;margin:0;color:var(--charcoal)}
+.logo-main .y63{color:var(--orange)}
+.logo-sub{margin:10px 0 0;font-size:15px;font-weight:700;letter-spacing:.28em;color:var(--teal)}
+.logo-note{margin:12px 0 0;font-size:11px;color:#7a7263}
+.menu{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+.menu button{
+  height:56px;font-size:17px;font-weight:800;letter-spacing:.12em;text-align:center;
+  background:var(--panel);color:var(--charcoal);border:2.5px solid var(--line);
+  border-radius:10px;box-shadow:3px 3px 0 rgba(43,42,41,.85);
+}
+.menu button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
+.menu button.primary{background:var(--teal);color:var(--ivory)}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.icon-btn{
+  width:56px;height:56px;border-radius:10px;border:2.5px solid var(--line);
+  background:var(--panel);font-size:20px;box-shadow:3px 3px 0 rgba(43,42,41,.85);
+}
+.icon-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
+.ver-chip{font-size:11px;color:#7a7263;letter-spacing:.14em;text-align:center;margin-top:16px}
+/* ---------- console ---------- */
+.chead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.chead h1{font-size:17px;margin:0;letter-spacing:.03em;flex:1;white-space:nowrap}
+.chead h1 span{color:var(--orange)}
+.small-btn{
+  height:40px;padding:0 12px;border-radius:8px;border:2px solid var(--line);
+  background:var(--panel);font-weight:700;font-size:13px;box-shadow:2px 2px 0 rgba(43,42,41,.85);
+}
+.small-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
+.panel{
+  border:2.5px solid var(--line);background:var(--panel);border-radius:12px;
+  box-shadow:var(--shadow);padding:14px;margin-bottom:14px;position:relative;
+}
+.panel h2{margin:0 0 10px;font-size:12px;letter-spacing:.26em;color:var(--teal)}
+.holes{display:flex;gap:7px;position:absolute;top:10px;right:12px}
+.holes i{width:7px;height:7px;border-radius:50%;border:1.5px solid rgba(43,42,41,.4);display:block}
+.query-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.query-chips button{
+  height:38px;padding:0 14px;border-radius:19px;border:2px solid var(--line);
+  background:var(--ivory);font-weight:700;font-size:14px;
+}
+.query-chips button.sel{background:var(--mustard)}
+#queryInput{
+  width:100%;height:44px;border:2px solid var(--line);border-radius:8px;background:#fff;
+  font-size:15px;padding:0 12px;font-family:inherit;color:var(--charcoal);
+}
+.console-grid{display:block}
+@media (min-width:760px){
+  .console-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+}
+.tubes{display:flex;gap:14px;justify-content:center;margin:4px 0 10px}
+.tube{width:52px;text-align:center}
+.tube small{white-space:nowrap}
+.tube .glass{
+  width:26px;height:44px;margin:0 auto;border:2.5px solid var(--line);border-radius:13px 13px 6px 6px;
+  background:linear-gradient(#fff8, #0000 55%);position:relative;overflow:hidden;
+}
+.tube .fil{position:absolute;left:50%;bottom:6px;width:3px;height:22px;margin-left:-1.5px;
+  background:#8a8172;border-radius:2px;transition:background .5s, box-shadow .5s}
+.tube.on .fil{background:var(--mustard);box-shadow:0 0 10px 3px rgba(224,165,38,.75)}
+.tube .base{height:8px;background:var(--charcoal);border-radius:2px;margin-top:2px}
+.tube small{font-size:9px;letter-spacing:.12em;color:#7a7263}
+#scope{width:100%;height:110px;display:block;background:#17323a;border:2px solid var(--line);border-radius:8px}
+.meter-row{display:flex;gap:12px;align-items:center;margin-top:10px}
+.meter{flex:1}
+.meter svg{width:100%;height:auto;display:block}
+.freq-box{text-align:right;min-width:104px}
+.freq-box .lab{font-size:10px;letter-spacing:.18em;color:#7a7263}
+.freq-box .val{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+.freq-box .val small{font-size:12px;font-weight:700}
+.status-line{font-size:13px;font-weight:700;min-height:20px;margin-top:8px}
+.status-line .ready{color:var(--teal)}
+.power-row{display:flex;align-items:center;gap:14px;margin-top:6px}
+.switch{position:relative;width:74px;height:38px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.switch .track{position:absolute;inset:0;background:#cfc4ab;border:2.5px solid var(--line);border-radius:20px}
+.switch .knob{position:absolute;top:3px;left:4px;width:28px;height:28px;border-radius:50%;
+  background:var(--panel);border:2.5px solid var(--line);transition:left .15s}
+.switch input:checked ~ .knob{left:38px;background:var(--mustard)}
+.power-lab{font-weight:800;letter-spacing:.18em;font-size:13px}
+.dial-row{display:flex;gap:16px;align-items:center}
+.dial{
+  width:148px;height:148px;flex:none;border-radius:50%;position:relative;touch-action:none;
+  background:radial-gradient(circle at 35% 30%, #d8b25e, #a97e2f 58%, #7d5c20);
+  border:3px solid var(--line);box-shadow:var(--shadow);cursor:grab;
+}
+.dial:active{cursor:grabbing}
+.dial .pointer{position:absolute;left:50%;top:6px;width:5px;height:42px;margin-left:-2.5px;
+  background:var(--charcoal);border-radius:3px}
+.dial .hub{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;
+  border-radius:50%;background:radial-gradient(circle at 38% 32%, #f4e3b2, #c49a45);
+  border:2.5px solid var(--line)}
+.dial-side{flex:1}
+.dial-side .step-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.dial-side .step-btns button{
+  height:38px;min-width:52px;border-radius:8px;border:2px solid var(--line);
+  background:var(--ivory);font-weight:800;font-size:14px;
+}
+.phase-lamp{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;letter-spacing:.06em}
+.phase-lamp .lamp{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--line);background:#cfc4ab}
+.phase-lamp.in .lamp{background:var(--mustard);box-shadow:0 0 9px 2px rgba(224,165,38,.7)}
+.phase-lamp.out .lamp{background:var(--orange)}
+.lock-btn{
+  width:100%;height:52px;margin-top:10px;border-radius:10px;border:2.5px solid var(--line);
+  background:var(--teal);color:var(--ivory);font-size:16px;font-weight:900;letter-spacing:.2em;
+  box-shadow:3px 3px 0 rgba(43,42,41,.85);
+}
+.lock-btn:disabled{background:#9db8ba;cursor:default;box-shadow:none}
+.lock-btn:not(:disabled):active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
+.lever-row{display:flex;align-items:center;gap:14px;margin-top:12px}
+.lever-slot{width:26px;height:86px;border:2.5px solid var(--line);border-radius:13px;background:#3a3733;position:relative;flex:none}
+.lever-handle{position:absolute;left:50%;top:2px;width:34px;height:34px;margin-left:-17px;border-radius:50%;
+  background:var(--orange);border:2.5px solid var(--line);cursor:grab;touch-action:none;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
+.lever-lab{font-size:13px;font-weight:700;line-height:1.7}
+.lever-lab b{letter-spacing:.14em}
+/* slots */
+.slot{
+  border:2.5px solid var(--line);border-radius:10px;background:var(--ivory);
+  padding:12px;margin-bottom:10px;min-height:96px;position:relative;
+}
+.slot.active{outline:3px solid var(--mustard);outline-offset:1px}
+.slot .slot-name{font-size:11px;letter-spacing:.24em;font-weight:900;color:var(--teal);margin:0 0 6px}
+.slot .slot-name small{color:#7a7263;letter-spacing:.05em;font-weight:700}
+.slot .empty{color:#9a917e;font-size:13px}
+.card-view{display:flex;gap:12px;align-items:flex-start}
+.card-view svg{flex:none}
+.card-view .cname{font-size:16px;font-weight:900;margin:0}
+.card-view .csub{font-size:12px;color:var(--teal);font-weight:700;margin:1px 0 4px}
+.card-view .cphase{font-size:11px;font-weight:900;letter-spacing:.1em;padding:2px 8px;border-radius:9px;
+  border:2px solid var(--line);display:inline-block;margin-bottom:5px}
+.card-view .cphase.in{background:var(--mustard)}
+.card-view .cphase.out{background:var(--orange);color:var(--ivory)}
+.card-view .ctext{font-size:13px;line-height:1.65;margin:0}
+.slot.verdict{min-height:118px;background:#fdf3da}
+.stamp-area{text-align:center;padding:8px 0 2px;min-height:74px}
+.stamp{
+  display:inline-block;font-size:26px;font-weight:900;letter-spacing:.18em;
+  border:4px solid currentColor;border-radius:8px;padding:6px 18px;transform:rotate(-5deg);
+}
+.stamp.ALLOW{color:var(--teal)} .stamp.HOLD{color:#a87b12} .stamp.REVISE{color:var(--orange)}
+.stamp-sub{font-size:13px;font-weight:700;margin-top:8px}
+.stamp-none{color:#9a917e;font-size:13px;font-weight:700;padding-top:20px}
+.action-row{display:flex;gap:10px;flex-wrap:wrap}
+.action-row button{
+  flex:1;min-width:140px;height:48px;border-radius:10px;border:2.5px solid var(--line);
+  background:var(--panel);font-weight:800;font-size:14px;box-shadow:3px 3px 0 rgba(43,42,41,.85);
+}
+.action-row button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
+/* overlays */
+.overlay{position:fixed;inset:0;background:rgba(35,33,32,.66);display:none;z-index:40}
+.overlay.open{display:block}
+.sheet{
+  max-width:520px;margin:0 auto;min-height:100dvh;background:var(--ivory);
+  padding:calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+  overflow-y:auto;max-height:100dvh;
+}
+@media (min-width:760px){ .sheet{max-width:680px} }
+.sheet h2{font-size:18px;margin:0 0 4px}
+.sheet .sub{color:var(--teal);font-weight:700;font-size:13px;margin:0 0 14px}
+.report-card{border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:12px;margin-bottom:10px}
+.report-card h3{margin:0 0 4px;font-size:13px;letter-spacing:.14em;color:var(--teal)}
+.report-card .rc-name{font-size:16px;font-weight:900;margin:0}
+.report-card .rc-text{font-size:14px;line-height:1.8;margin:6px 0 0}
+.log-item{border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:12px;margin-bottom:10px;width:100%;text-align:left}
+.log-item .li-date{font-size:12px;color:#7a7263;font-weight:700}
+.log-item .li-q{font-size:14px;font-weight:800;margin:2px 0}
+.log-item .li-cards{font-size:12.5px;line-height:1.7;color:#4c473f}
+dialog{border:3px solid var(--line);border-radius:12px;background:var(--panel);padding:22px;max-width:86vw}
+dialog::backdrop{background:rgba(35,33,32,.6)}
+dialog p{font-size:15px;line-height:1.8;margin:0 0 16px;font-weight:700}
+dialog .d-row{display:flex;gap:10px}
+dialog button{flex:1;height:48px;border-radius:10px;border:2.5px solid var(--line);font-weight:800;font-size:14px;background:var(--ivory)}
+dialog button.danger{background:var(--orange);color:var(--ivory)}
+.debug-box{border:2px dashed var(--orange);padding:10px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.debug-box button{height:34px;padding:0 10px;margin-right:6px;border-radius:7px;border:2px solid var(--line);background:var(--ivory);font-weight:700}
+</style>
 </head>
 <body>
-<p>ARCANA TUNER '63 — 準備中</p>
+<div class="wrap">
+
+  <!-- ================= TITLE ================= -->
+  <section id="titleScreen">
+    <div class="topbar">
+      <span></span>
+      <button class="icon-btn" id="btnSoundTitle" type="button" aria-label="サウンド切替">♪</button>
+    </div>
+    <div class="logo-plate">
+      <p class="logo-kicker">ORBITAL OBSERVATORY ・ 1963</p>
+      <p class="logo-main">ARCANA<br>TUNER <span class="y63">'63</span></p>
+      <p class="logo-sub">アルカナ・チューナー</p>
+      <p class="logo-note">真空管＆パンチカード式タロットリーディング機<br>ロゴ画像は納品待ち（タイポグラフィ仮組み）</p>
+    </div>
+    <div class="menu">
+      <button type="button" class="primary" id="btnStart">はじめから</button>
+      <button type="button" id="btnContinue" style="display:none">つづきから</button>
+    </div>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.1.0 P1 SLICE</p>
+  </section>
+
+  <!-- ================= CONSOLE ================= -->
+  <section id="consoleScreen">
+    <div class="chead">
+      <h1>ARCANA TUNER <span>'63</span></h1>
+      <button class="small-btn" id="btnHistory" type="button">履歴</button>
+      <button class="small-btn" id="btnSound" type="button">♪</button>
+      <button class="small-btn" id="btnToTitle" type="button">タイトルへ</button>
+    </div>
+
+    <div class="debug-box" id="debugBox" style="display:none">
+      検証用オーバーライド：
+      <button type="button" data-ov="AUTO">AUTO</button>
+      <button type="button" data-ov="IN">IN</button>
+      <button type="button" data-ov="OUT">OUT</button>
+      <span id="debugState">AUTO</span>
+    </div>
+
+    <div class="panel" id="queryPanel">
+      <h2>QUERY ― 問い</h2>
+      <div class="holes"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="query-chips" id="queryChips">
+        <button type="button" data-q="仕事">仕事</button>
+        <button type="button" data-q="創作">創作</button>
+        <button type="button" data-q="対人">対人</button>
+        <button type="button" data-q="今日の運勢">今日の運勢</button>
+      </div>
+      <input id="queryInput" type="text" maxlength="60" placeholder="問いを1行で入力（プリセット選択でも可）">
+    </div>
+
+    <div class="console-grid">
+      <div>
+        <div class="panel">
+          <h2>RECEIVER ― 受信部</h2>
+          <div class="tubes">
+            <div class="tube" id="tube1"><div class="glass"><div class="fil"></div></div><div class="base"></div><small>TUBE A</small></div>
+            <div class="tube" id="tube2"><div class="glass"><div class="fil"></div></div><div class="base"></div><small>TUBE B</small></div>
+          </div>
+          <canvas id="scope" width="440" height="110"></canvas>
+          <div class="meter-row">
+            <div class="meter">
+              <svg viewBox="0 0 200 92" aria-label="アナログメーター">
+                <path d="M14 84 A 76 76 0 0 1 186 84" fill="#FBF7EC" stroke="#2B2A29" stroke-width="2.5"/>
+                <g stroke="#2B2A29" stroke-width="2">
+                  <line x1="100" y1="14" x2="100" y2="24"/>
+                  <line x1="46" y1="32" x2="52" y2="40"/>
+                  <line x1="154" y1="32" x2="148" y2="40"/>
+                  <line x1="24" y1="66" x2="34" y2="68"/>
+                  <line x1="176" y1="66" x2="166" y2="68"/>
+                </g>
+                <path d="M78 22 A 76 76 0 0 1 122 22" fill="none" stroke="#E0A526" stroke-width="6"/>
+                <line id="needle" x1="100" y1="84" x2="100" y2="22" stroke="#D95B30" stroke-width="3.5" stroke-linecap="round" transform="rotate(-52 100 84)"/>
+                <circle cx="100" cy="84" r="7" fill="#2B2A29"/>
+                <text x="100" y="52" text-anchor="middle" font-size="10" font-weight="700" fill="#1F6E78">Δ Hz</text>
+              </svg>
+            </div>
+            <div class="freq-box">
+              <div class="lab">TARGET</div>
+              <div class="val"><span id="tgtFreq">--.-</span><small> Hz</small></div>
+              <div class="lab" style="margin-top:4px">DIAL</div>
+              <div class="val"><span id="dialFreq">--.-</span><small> Hz</small></div>
+            </div>
+          </div>
+          <p class="status-line" id="statusLine">電源を入れてください。</p>
+          <div class="power-row">
+            <label class="switch">
+              <input type="checkbox" id="powerToggle">
+              <span class="track"></span><span class="knob"></span>
+            </label>
+            <span class="power-lab">POWER</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>TUNING ― 同調</h2>
+          <div class="dial-row">
+            <div class="dial" id="dial"><div class="pointer"></div><div class="hub"></div></div>
+            <div class="dial-side">
+              <div class="step-btns">
+                <button type="button" data-step="-10">−10°</button>
+                <button type="button" data-step="-2">−2°</button>
+                <button type="button" data-step="2">＋2°</button>
+                <button type="button" data-step="10">＋10°</button>
+              </div>
+              <div class="phase-lamp" id="phaseLamp"><span class="lamp"></span><span id="phaseText">未ロック</span></div>
+              <button class="lock-btn" id="btnLock" type="button" disabled>LOCK PHASE</button>
+            </div>
+          </div>
+          <div class="lever-row">
+            <div class="lever-slot"><div class="lever-handle" id="leverHandle"></div></div>
+            <p class="lever-lab"><b>EJECT LEVER</b><br>ロックしたら、レバーを下へ引いてカードを排出します（タップでも引けます）。</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h2>READING ― 鑑定</h2>
+          <div class="slot verdict" id="slot0"></div>
+          <div class="slot" id="slot1"></div>
+          <div class="slot" id="slot2"></div>
+          <div class="slot" id="slot3"></div>
+          <div class="stamp-area" id="stampArea"><p class="stamp-none">4枚そろうと総合判定が刻印されます</p></div>
+        </div>
+        <div class="action-row">
+          <button type="button" id="btnReport" disabled>レポート詳細</button>
+          <button type="button" id="btnNew" disabled>次の鑑定へ</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- report overlay -->
+<div class="overlay" id="reportOverlay">
+  <div class="sheet">
+    <div class="chead"><h1 style="flex:1">鑑定レポート</h1><button class="small-btn" id="btnCloseReport" type="button">閉じる</button></div>
+    <p class="sub" id="reportMeta"></p>
+    <div id="reportBody"></div>
+  </div>
+</div>
+
+<!-- history overlay -->
+<div class="overlay" id="historyOverlay">
+  <div class="sheet">
+    <div class="chead"><h1 style="flex:1">過去の鑑定ログ</h1><button class="small-btn" id="btnCloseHistory" type="button">閉じる</button></div>
+    <p class="sub" id="historyMeta"></p>
+    <div id="historyBody"></div>
+  </div>
+</div>
+
+<dialog id="confirmDialog">
+  <p id="confirmText"></p>
+  <div class="d-row">
+    <button type="button" id="confirmNo">やめる</button>
+    <button type="button" class="danger" id="confirmYes">消して はじめから</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+/* ================= data (GDD Part 1 canonical) ================= */
+const CARDS = [
+{id:0,name:'THE LAUNCH',sub:'未踏の軌道',glyph:'launch',inT:'軽やかな着手。未知の条件を受け入れて一歩目を切る好機。',outT:'準備不足の打ち上げ。勢い任せで足元の確認が抜けている。',inS:'軽やかな着手。一歩目を切る好機。',outS:'準備不足の打ち上げ。足元の確認が抜けている。'},
+{id:1,name:'THE OPERATOR',sub:'管制卓',glyph:'operator',inT:'手元の道具と技術が噛み合う。自分で流れを組み替えられる。',outT:'器用貧乏や空回り。ツマミをいじりすぎて出力が分散している。',inS:'道具と技術が噛み合う。流れを組み替えられる。',outS:'器用貧乏や空回り。出力が分散している。'},
+{id:2,name:'THE RECEIVER',sub:'静音受信',glyph:'receiver',inT:'まだ言葉にならない違和感に答えがある。今は観察と待機。',outT:'情報過多でノイズ混入。直感を疑いすぎるか、閉じこもりすぎ。',inS:'言葉にならない違和感に答えがある。観察と待機。',outS:'情報過多でノイズ混入。閉じこもりすぎ。'},
+{id:3,name:'THE LOUNGE',sub:'温室の恵み',glyph:'lounge',inT:'余裕と手入れが実りを呼ぶ。育てるフェーズ、環境整備が吉。',outT:'甘やかし・停滞。心地よさに留まり、次の判断が鈍っている。',inS:'余裕と手入れが実りを呼ぶ。環境整備が吉。',outS:'甘やかし・停滞。次の判断が鈍っている。'},
+{id:4,name:'THE GRID',sub:'統制グリッド',glyph:'grid',inT:'規律・構造・枠組みが機能する。責任を引き受け、ルールを固定せよ。',outT:'硬直・過剰管理。枠を守ることが目的化し、現場が詰まっている。',inS:'規律と枠組みが機能する。ルールを固定せよ。',outS:'硬直・過剰管理。現場が詰まっている。'},
+{id:5,name:'THE ARCHIVE',sub:'標準規格',glyph:'archive',inT:'先人の手順や定石が最短ルート。信頼できる助言や型に従う。',outT:'形式主義・思い込み。「昔からそうだから」が盲点になっている。',inS:'先人の手順や定石が最短ルート。型に従う。',outS:'形式主義。「昔からそうだから」が盲点。'},
+{id:6,name:'THE LINK',sub:'共鳴回路',glyph:'link',inT:'価値観の一致・良好な連携。相性や納得感を基準に選ぶべき時。',outT:'優柔不断・ミスマッチ。どれかを選ぶのを先送りして消耗している。',inS:'価値観の一致・良好な連携。納得感で選ぶ時。',outS:'優柔不断・ミスマッチ。先送りして消耗。'},
+{id:7,name:'THE THRUST',sub:'推進器',glyph:'thrust',inT:'迷いのない前進。対立する条件を抱えたまま突破できる勢い。',outT:'制御不能・暴走。速度は出ているが、舵取りと減速計画が不在。',inS:'迷いのない前進。抱えたまま突破できる勢い。',outS:'制御不能・暴走。舵取りと減速計画が不在。'},
+{id:8,name:'THE DAMPENER',sub:'緩衝制御',glyph:'dampener',inT:'力で押さず、柔らかな制御で場を収める。粘り強さが勝つ。',outT:'焦り・我慢の限界。無理に抑え込んでいる箇所が波打ち始めている。',inS:'力で押さず、柔らかな制御で収める。粘り強さが勝つ。',outS:'焦り・我慢の限界。抑えた箇所が波打ち始める。'},
+{id:9,name:'THE BEACON',sub:'単独観測',glyph:'beacon',inT:'一度回線を切り、一人で見つめ直すことで輪郭がはっきりする。',outT:'孤立・過度の引きこもり。外からのフィードバックを遮断しすぎ。',inS:'一人で見つめ直すと輪郭がはっきりする。',outS:'孤立・引きこもり。フィードバックを遮断しすぎ。'},
+{id:10,name:'THE ORBIT',sub:'周期の転換',glyph:'orbit',inT:'タイミングの追い風。流れが切り替わる節目なので波に乗る。',outT:'噛み合わせの悪さ。今は無理に逆らわず、次の周期を待つ局面。',inS:'タイミングの追い風。切り替わりの節目、波に乗る。',outS:'噛み合わせの悪さ。次の周期を待つ局面。'},
+{id:11,name:'THE BALANCE',sub:'較正天秤',glyph:'balance',inT:'公平な判定と帳尻合わせ。数字・事実・契約に基づき線を引く。',outT:'偏り・曖昧な決着。感情や都合で目盛りがズレている可能性。',inS:'公平な判定と帳尻合わせ。事実に基づき線を引く。',outS:'偏り・曖昧な決着。目盛りがズレている可能性。'},
+{id:12,name:'THE HOLD',sub:'静止軌道',glyph:'hold',inT:'あえて動かさず、角度を変えて見ることで新しい意味が浮かぶ。',outT:'無意味な忍耐。視点が変わらないまま、ただ時間を消費している。',inS:'動かさず、角度を変えて見ると新しい意味が浮かぶ。',outS:'無意味な忍耐。ただ時間を消費している。'},
+{id:13,name:'THE RESET',sub:'強制終了',glyph:'reset',inT:'役目を終えたものを畳む。余白を作ることで次の信号が入る。',outT:'未練・引きずり。終わらせるべき仕様や関係を手放せていない。',inS:'役目を終えたものを畳む。余白に次の信号が入る。',outS:'未練・引きずり。終わらせるべきものを手放せていない。'},
+{id:14,name:'THE MIXER',sub:'調律混合',glyph:'mixer',inT:'異なる要素のちょうどいい配合。急がず微調整を続けると安定。',outT:'配合の崩れ・ムラ。極端に振れており、中間点を見失っている。',inS:'ちょうどいい配合。微調整を続けると安定。',outS:'配合の崩れ・ムラ。中間点を見失っている。'},
+{id:15,name:'THE LOOP',sub:'帰還ループ',glyph:'loop',inT:'強い執着や魅惑的なショートカット。欲望の正体を自覚すれば扱える。',outT:'依存・抜け出せない反復。分かっているのに止められない癖が稼働中。',inS:'強い執着や魅惑的な近道。自覚すれば扱える。',outS:'依存・抜け出せない反復。止められない癖が稼働中。'},
+{id:16,name:'THE BREAKER',sub:'回路遮断',glyph:'breaker',inT:'前提の崩壊と再配線。痛みを伴うが、誤った構造が一掃される。',outT:'崩壊の先延ばし。小さな警告灯を無視したまま負荷を積み上げている。',inS:'前提の崩壊と再配線。誤った構造が一掃される。',outS:'崩壊の先延ばし。警告灯を無視して負荷を積む。'},
+{id:17,name:'THE NORTH',sub:'指標星',glyph:'north',inT:'遠くても確かな希望と指針。理想のトーンを信じて整える時期。',outT:'現実逃避・期待倒れ。理想ばかり見て、今日の接地感が薄い。',inS:'遠くても確かな希望と指針。理想のトーンで整える。',outS:'現実逃避・期待倒れ。今日の接地感が薄い。'},
+{id:18,name:'THE MIRAGE',sub:'蜃気楼帯',glyph:'mirage',inT:'曖昧な霧の中だが、想像力や感性が研ぎ澄まされている。',outT:'誤認・不安の増幅。影を見て実態以上に怯えている状態。',inS:'曖昧な霧の中だが、感性が研ぎ澄まされている。',outS:'誤認・不安の増幅。実態以上に怯えている。'},
+{id:19,name:'THE SOL',sub:'恒星照射',glyph:'sol',inT:'明快・成功・健全なエネルギー。隠し事なく堂々と進められる。',outT:'眩しすぎ・過信。勢いで細かいリスクを見落としやすくなっている。',inS:'明快・成功・健全なエネルギー。堂々と進める。',outS:'眩しすぎ・過信。細かいリスクを見落としやすい。'},
+{id:20,name:'THE CALL',sub:'再呼出',glyph:'call',inT:'過去の経験や伏線が回収される。本音に呼び戻される再起動の好機。',outT:'過去の焼き直し・躊躇。合図は鳴っているのに応答を先送り中。',inS:'過去の伏線が回収される。再起動の好機。',outS:'過去の焼き直し・躊躇。応答を先送り中。'},
+{id:21,name:'THE COMPLETE',sub:'閉回路完成',glyph:'complete',inT:'ひとつの周期が綺麗に閉じる。達成と統合、次の章への移行。',outT:'未完のループ。あと1割の詰めが甘く、閉じきらないまま残っている。',inS:'周期が綺麗に閉じる。達成と統合、次の章へ。',outS:'未完のループ。あと1割の詰めが甘い。'}
+];
+const SLOT_NAMES = ['VERDICT','FACT','RISK','ACTION'];
+const SLOT_SUBS = ['結論','現状・前提','盲点・リスク','次の一手'];
+const SAVE_KEY = 'arcana_tuner_63_save_v1';
+const LOGS_KEY = 'arcana_tuner_63_logs_v1';
+const PHASE_IN = 'IN-PHASE', PHASE_OUT = 'OUT-OF-PHASE';
+
+/* ================= pure logic (testable) ================= */
+function computePhase(dialFreq, targetFreq){
+  return Math.abs(dialFreq - targetFreq) <= 11 ? PHASE_IN : PHASE_OUT;
+}
+function degToFreq(deg){
+  const norm = ((deg % 360) + 360) % 360;
+  return Number((30 + (norm / 360) * 90).toFixed(1));
+}
+function pickTargetFreq(rng){
+  return Number((38 + rng() * 74).toFixed(1));
+}
+function drawCard(usedIds, rng){
+  const pool = CARDS.filter(c => !usedIds.includes(c.id));
+  if (!pool.length) return null;
+  return pool[Math.floor(rng() * pool.length)];
+}
+/* Spec v0.1 judgement: HOLD priority.
+   1) REVISE: verdict OUT and evidence-in <= 1
+   2) ALLOW: verdict IN and (evidence-in == 3, or evidence-in == 2 and RISK IN)
+   3) HOLD: everything else. cards = [{phase} x4] in slot order. */
+function computeReviewStatus(cards){
+  const vIn = cards[0].phase === PHASE_IN;
+  const ev = cards.slice(1);
+  const evIn = ev.filter(c => c.phase === PHASE_IN).length;
+  const riskIn = cards[2].phase === PHASE_IN;
+  if (!vIn && evIn <= 1) return 'REVISE';
+  if (vIn && (evIn === 3 || (evIn === 2 && riskIn))) return 'ALLOW';
+  return 'HOLD';
+}
+function jstIso(d){
+  const j = new Date(d.getTime() + (9*60 + d.getTimezoneOffset())*60000);
+  const p = n => String(n).padStart(2,'0');
+  return j.getFullYear()+'-'+p(j.getMonth()+1)+'-'+p(j.getDate())+'T'+p(j.getHours())+':'+p(j.getMinutes())+':'+p(j.getSeconds())+'+09:00';
+}
+function jstDateKey(d){
+  const j = new Date(d.getTime() + (9*60 + d.getTimezoneOffset())*60000);
+  const p = n => String(n).padStart(2,'0');
+  return j.getFullYear()+'-'+p(j.getMonth()+1)+'-'+p(j.getDate());
+}
+function buildLogEntry(state, now){
+  const day = jstDateKey(now);
+  const seq = String(state.daySeq).padStart(3,'0');
+  return {
+    schemaVersion: '1.0',
+    readingId: day.replace(/-/g,'') + '_' + seq,
+    timestamp: jstIso(now),
+    query: state.query || '今日の運勢',
+    reviewStatus: computeReviewStatus(state.cards),
+    cards: state.cards.map((c,i)=>({ slot: SLOT_NAMES[i], id: c.id, name: c.name, phase: c.phase }))
+  };
+}
+/* migrate a prototype-era log entry ({num,status:'ALLOW // 承認',timestamp:locale}) to spec schema; returns null if already new or unusable */
+function migrateLogEntry(e){
+  if (!e || typeof e !== 'object') return null;
+  if (e.schemaVersion && Array.isArray(e.cards) && e.cards.length && 'id' in e.cards[0]) return e;
+  if (!Array.isArray(e.cards) || !e.cards.length || !('num' in e.cards[0])) return null;
+  const code = String(e.status||'').split(' ')[0];
+  return {
+    schemaVersion: '1.0',
+    readingId: 'legacy_' + String(e.timestamp||'').replace(/\D/g,'').slice(0,14),
+    timestamp: String(e.timestamp||''),
+    query: e.query || '',
+    reviewStatus: ['ALLOW','HOLD','REVISE'].includes(code) ? code : 'HOLD',
+    cards: e.cards.map((c,i)=>{
+      const card = CARDS.find(x=>x.id===Number(c.num)) || CARDS[0];
+      return { slot: SLOT_NAMES[i] || ('SLOT'+i), id: card.id, name: card.name, phase: c.phase===PHASE_IN?PHASE_IN:PHASE_OUT };
+    })
+  };
+}
+function glyphSVG(glyph, color){
+  const c = color || '#1F6E78';
+  const inner = {
+    launch:'<path d="M32 8 L40 30 L32 24 L24 30 Z" fill="'+c+'"/><line x1="32" y1="38" x2="32" y2="52" stroke="#D95B30" stroke-width="3"/>',
+    operator:'<circle cx="22" cy="24" r="6" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="42" cy="24" r="6" fill="none" stroke="'+c+'" stroke-width="3"/><line x1="14" y1="44" x2="50" y2="44" stroke="'+c+'" stroke-width="3"/><line x1="22" y1="44" x2="22" y2="38" stroke="'+c+'" stroke-width="3"/><line x1="42" y1="44" x2="42" y2="38" stroke="'+c+'" stroke-width="3"/>',
+    receiver:'<circle cx="32" cy="40" r="4" fill="'+c+'"/><path d="M20 28 A16 16 0 0 1 44 28" fill="none" stroke="'+c+'" stroke-width="3"/><path d="M13 19 A26 26 0 0 1 51 19" fill="none" stroke="#D95B30" stroke-width="3"/>',
+    lounge:'<path d="M32 50 C14 38 16 16 32 12 C48 16 50 38 32 50 Z" fill="none" stroke="'+c+'" stroke-width="3"/><line x1="32" y1="16" x2="32" y2="48" stroke="'+c+'" stroke-width="2.5"/>',
+    grid:'<rect x="14" y="14" width="36" height="36" fill="none" stroke="'+c+'" stroke-width="3"/><line x1="26" y1="14" x2="26" y2="50" stroke="'+c+'" stroke-width="2.5"/><line x1="38" y1="14" x2="38" y2="50" stroke="'+c+'" stroke-width="2.5"/><line x1="14" y1="26" x2="50" y2="26" stroke="'+c+'" stroke-width="2.5"/><line x1="14" y1="38" x2="50" y2="38" stroke="'+c+'" stroke-width="2.5"/>',
+    archive:'<rect x="16" y="12" width="32" height="40" fill="none" stroke="'+c+'" stroke-width="3"/><line x1="22" y1="22" x2="42" y2="22" stroke="'+c+'" stroke-width="2.5"/><line x1="22" y1="31" x2="42" y2="31" stroke="'+c+'" stroke-width="2.5"/><line x1="22" y1="40" x2="36" y2="40" stroke="'+c+'" stroke-width="2.5"/>',
+    link:'<circle cx="24" cy="32" r="11" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="40" cy="32" r="11" fill="none" stroke="#D95B30" stroke-width="3"/>',
+    thrust:'<path d="M32 8 L46 34 L36 34 L36 52 L28 52 L28 34 L18 34 Z" fill="'+c+'"/>',
+    dampener:'<path d="M8 32 Q16 14 24 32 Q30 44 36 32 Q42 22 48 32 Q52 38 56 32" fill="none" stroke="'+c+'" stroke-width="3"/>',
+    beacon:'<circle cx="32" cy="32" r="5" fill="#D95B30"/><circle cx="32" cy="32" r="13" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="32" cy="32" r="21" fill="none" stroke="'+c+'" stroke-width="2" stroke-dasharray="4 4"/>',
+    orbit:'<circle cx="32" cy="32" r="5" fill="'+c+'"/><ellipse cx="32" cy="32" rx="23" ry="9" fill="none" stroke="'+c+'" stroke-width="2.5" transform="rotate(-24 32 32)"/><circle cx="49" cy="22" r="3.5" fill="#D95B30"/>',
+    balance:'<line x1="32" y1="12" x2="32" y2="46" stroke="'+c+'" stroke-width="3"/><line x1="14" y1="20" x2="50" y2="20" stroke="'+c+'" stroke-width="3"/><path d="M14 20 L8 32 L20 32 Z" fill="none" stroke="'+c+'" stroke-width="2.5"/><path d="M50 20 L44 32 L56 32 Z" fill="none" stroke="'+c+'" stroke-width="2.5"/><line x1="20" y1="50" x2="44" y2="50" stroke="'+c+'" stroke-width="3"/>',
+    hold:'<rect x="22" y="14" width="7" height="36" fill="'+c+'"/><rect x="35" y="14" width="7" height="36" fill="#D95B30"/>',
+    reset:'<path d="M48 32 A16 16 0 1 1 40 18" fill="none" stroke="'+c+'" stroke-width="3.5"/><path d="M40 8 L41 20 L30 16 Z" fill="#D95B30"/>',
+    mixer:'<line x1="14" y1="22" x2="50" y2="22" stroke="'+c+'" stroke-width="3"/><line x1="14" y1="42" x2="50" y2="42" stroke="'+c+'" stroke-width="3"/><rect x="24" y="15" width="8" height="14" fill="#D95B30" stroke="#2B2A29" stroke-width="1.5"/><rect x="36" y="35" width="8" height="14" fill="'+c+'" stroke="#2B2A29" stroke-width="1.5"/>',
+    loop:'<path d="M20 32 C20 20 32 20 32 32 C32 44 44 44 44 32 C44 20 32 20 32 32" fill="none" stroke="'+c+'" stroke-width="3"/><path d="M14 32 C14 22 24 16 32 22 C40 16 50 22 50 32 C50 42 40 48 32 42 C24 48 14 42 14 32 Z" fill="none" stroke="'+c+'" stroke-width="2.5"/>',
+    breaker:'<path d="M36 6 L18 36 L30 36 L26 56 L46 26 L33 26 Z" fill="#D95B30" stroke="#2B2A29" stroke-width="1.5"/>',
+    north:'<path d="M32 6 L37 27 L58 32 L37 37 L32 58 L27 37 L6 32 L27 27 Z" fill="#E0A526" stroke="#2B2A29" stroke-width="1.5"/>',
+    mirage:'<path d="M10 24 Q20 16 30 24 Q40 32 54 24" fill="none" stroke="'+c+'" stroke-width="3"/><path d="M10 38 Q20 30 30 38 Q40 46 54 38" fill="none" stroke="#D95B30" stroke-width="3"/>',
+    sol:'<circle cx="32" cy="32" r="10" fill="#E0A526" stroke="#2B2A29" stroke-width="2"/><g stroke="'+c+'" stroke-width="3"><line x1="32" y1="8" x2="32" y2="16"/><line x1="32" y1="48" x2="32" y2="56"/><line x1="8" y1="32" x2="16" y2="32"/><line x1="48" y1="32" x2="56" y2="32"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="43" y1="43" x2="49" y2="49"/><line x1="49" y1="15" x2="43" y2="21"/><line x1="21" y1="43" x2="15" y2="49"/></g>',
+    call:'<path d="M18 40 L18 26 A14 12 0 0 1 46 26 L46 40 L50 46 L14 46 Z" fill="none" stroke="'+c+'" stroke-width="3"/><circle cx="32" cy="52" r="3.5" fill="#D95B30"/><line x1="32" y1="14" x2="32" y2="8" stroke="'+c+'" stroke-width="3"/>',
+    complete:'<circle cx="32" cy="32" r="21" fill="none" stroke="'+c+'" stroke-width="3.5"/><path d="M21 33 L29 41 L44 24" fill="none" stroke="#D95B30" stroke-width="4"/>'
+  };
+  return '<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="10" fill="#F2EBE0" stroke="#2B2A29" stroke-width="2.5"/>' + (inner[glyph]||inner.orbit) + '</svg>';
+}
+</script>
+<script>
+'use strict';
+/* ================= app wiring ================= */
+const $ = id => document.getElementById(id);
+const DEBUG = typeof location !== 'undefined' && /[?&]debug=1/.test(location.search||'');
+let state = null;
+let audioCtx = null, soundOn = true;
+let scopeT = 0, rafId = null;
+
+function freshState(){
+  return { query:'', queryPreset:'', powered:false, ready:false, dialDeg:210,
+    targetFreq:null, lockedPhase:null, override:'AUTO',
+    activeSlot:0, cards:[null,null,null,null], done:false, daySeq:1 };
+}
+function saveProgress(){
+  if (!state || state.done) { localStorage.removeItem(SAVE_KEY); refreshContinue(); return; }
+  const has = state.cards.some(Boolean) || state.query;
+  if (!has) { localStorage.removeItem(SAVE_KEY); refreshContinue(); return; }
+  localStorage.setItem(SAVE_KEY, JSON.stringify({
+    query: state.query, queryPreset: state.queryPreset, dialDeg: state.dialDeg,
+    targetFreq: state.targetFreq, activeSlot: state.activeSlot,
+    cards: state.cards.map(c=>c?{id:c.id,phase:c.phase}:null), soundOn
+  }));
+  refreshContinue();
+}
+function loadProgress(){
+  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+function refreshContinue(){
+  const b = $('btnContinue'); if (!b) return;
+  b.style.display = loadProgress() ? '' : 'none';
+}
+function loadLogs(){
+  let logs = [];
+  try { logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]'); } catch(e){ logs = []; }
+  if (!Array.isArray(logs)) logs = [];
+  let changed = false;
+  logs = logs.map(e=>{ const m = migrateLogEntry(e); if (m !== e) changed = true; return m; }).filter(Boolean);
+  if (changed) { try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch(e){} }
+  return logs;
+}
+function appendLog(entry){
+  const logs = loadLogs(); logs.push(entry);
+  while (logs.length > 50) logs.shift();
+  localStorage.setItem(LOGS_KEY, JSON.stringify(logs));
+}
+/* ---- audio: AudioContext only created/resumed inside click/touchend ---- */
+function ensureAudio(){
+  if (!soundOn) return null;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') audioCtx.resume();
+    return audioCtx;
+  } catch(e){ return null; }
+}
+function tone(freq, dur, type, gain, when){
+  const ctx = audioCtx; if (!ctx || !soundOn) return;
+  const t0 = ctx.currentTime + (when||0);
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain||0.12, t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0+dur+0.05);
+}
+function noiseBurst(dur, gain){
+  const ctx = audioCtx; if (!ctx || !soundOn) return;
+  const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const g = ctx.createGain(); g.gain.value = gain||0.15;
+  const f = ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value = 900;
+  src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+}
+const SFX = {
+  click(){ tone(1900, 0.05, 'square', 0.05); },
+  ratchet(){ noiseBurst(0.03, 0.06); },
+  lockIn(){ tone(880, 0.22, 'sine', 0.14); tone(1320, 0.18, 'sine', 0.07, 0.03); },
+  lockOut(){ tone(138, 0.3, 'sawtooth', 0.12); },
+  eject(){ noiseBurst(0.16, 0.2); tone(180, 0.12, 'square', 0.08, 0.02); },
+  stamp(){ tone(120, 0.15, 'square', 0.16); noiseBurst(0.1, 0.14); }
+};
+['click','touchend'].forEach(ev => document.addEventListener(ev, ensureAudio, { passive:true }));
+
+/* ---- rendering ---- */
+function setStatus(html){ $('statusLine').innerHTML = html; }
+function renderSlots(){
+  for (let i=0;i<4;i++){
+    const el = $('slot'+i), c = state.cards[i];
+    el.classList.toggle('active', state.powered && state.ready && !state.done && state.activeSlot===i);
+    if (!c){
+      el.innerHTML = '<p class="slot-name">'+SLOT_NAMES[i]+' <small>'+SLOT_SUBS[i]+'</small></p><p class="empty">― 未排出 ―</p>';
+    } else {
+      const card = CARDS.find(x=>x.id===c.id);
+      const isIn = c.phase===PHASE_IN;
+      el.innerHTML = '<p class="slot-name">'+SLOT_NAMES[i]+' <small>'+SLOT_SUBS[i]+'</small></p>'+
+        '<div class="card-view">'+glyphSVG(card.glyph)+'<div>'+
+        '<p class="cname">'+String(card.id).padStart(2,'0')+' '+card.name+'</p>'+
+        '<p class="csub">'+card.sub+'</p>'+
+        '<span class="cphase '+(isIn?'in':'out')+'">'+(isIn?'IN-PHASE':'OUT-OF-PHASE')+'</span>'+
+        '<p class="ctext">'+(isIn?card.inS:card.outS)+'</p></div></div>';
+    }
+  }
+  const area = $('stampArea');
+  if (state.done){
+    const code = computeReviewStatus(state.cards);
+    const sub = code==='ALLOW' ? '承認・前進可' : code==='HOLD' ? '条件付き・要確認' : '見直し・待機推奨';
+    area.innerHTML = '<span class="stamp '+code+'">'+code+'</span><p class="stamp-sub">'+sub+' ― ログに保存しました</p>';
+  } else {
+    const n = state.cards.filter(Boolean).length;
+    area.innerHTML = '<p class="stamp-none">排出 '+n+' / 4 ― 4枚そろうと総合判定が刻印されます</p>';
+  }
+  $('btnReport').disabled = !state.done;
+  $('btnNew').disabled = !state.done;
+}
+function renderMachine(){
+  const dial = $('dial');
+  dial.style.transform = 'rotate(' + state.dialDeg + 'deg)';
+  const df = degToFreq(state.dialDeg);
+  $('dialFreq').textContent = df.toFixed(1);
+  $('tgtFreq').textContent = state.targetFreq==null ? '--.-' : state.targetFreq.toFixed(1);
+  const needle = $('needle');
+  if (state.targetFreq==null){ needle.setAttribute('transform','rotate(-52 100 84)'); }
+  else {
+    const diff = Math.min(45, Math.abs(df - state.targetFreq));
+    const base = df <= state.targetFreq ? -1 : 1;
+    const ang = base * (diff/45) * 52;
+    needle.setAttribute('transform','rotate(' + ang.toFixed(1) + ' 100 84)');
+  }
+  const lamp = $('phaseLamp');
+  if (state.lockedPhase){
+    const isIn = state.lockedPhase===PHASE_IN;
+    lamp.className = 'phase-lamp ' + (isIn?'in':'out');
+    $('phaseText').textContent = (isIn?'IN-PHASE':'OUT-OF-PHASE') + ' ロック中';
+  } else if (state.powered && state.ready){
+    const ph = currentPhase();
+    lamp.className = 'phase-lamp ' + (ph===PHASE_IN?'in':'out');
+    $('phaseText').textContent = '現在 ' + (ph===PHASE_IN?'IN-PHASE':'OUT-OF-PHASE');
+  } else {
+    lamp.className = 'phase-lamp';
+    $('phaseText').textContent = '未ロック';
+  }
+  $('btnLock').disabled = !(state.powered && state.ready && !state.done);
+  $('tube1').classList.toggle('on', state.powered);
+  $('tube2').classList.toggle('on', state.powered && state.ready);
+}
+function currentPhase(){
+  if (state.override==='IN') return PHASE_IN;
+  if (state.override==='OUT') return PHASE_OUT;
+  return computePhase(degToFreq(state.dialDeg), state.targetFreq);
+}
+function renderAll(){ renderSlots(); renderMachine(); drawScope(); }
+
+/* ---- oscilloscope ---- */
+function drawScope(){
+  const cv = $('scope'); if (!cv || !cv.getContext) return;
+  const ctx = cv.getContext('2d'); if (!ctx) return;
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#17323a'; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle = 'rgba(242,235,224,.14)'; ctx.lineWidth = 1;
+  for (let x=0;x<=W;x+=44){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0;y<=H;y+=22){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  if (!state.powered){
+    ctx.strokeStyle = 'rgba(242,235,224,.35)';
+    ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.stroke(); return;
+  }
+  const df = degToFreq(state.dialDeg);
+  const tf = state.targetFreq==null ? 75 : state.targetFreq;
+  const locked = !!state.lockedPhase;
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#E0A526';
+  ctx.beginPath();
+  for (let x=0;x<W;x++){
+    const y = H/2 + Math.sin((x/W)*Math.PI*4 + scopeT) * 20 * Math.sin((tf/120)*Math.PI*0.7);
+    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  const near = state.targetFreq!=null && Math.abs(df-tf) <= 11;
+  ctx.strokeStyle = locked ? (state.lockedPhase===PHASE_IN ? '#4CE0D2' : '#D95B30') : (near ? '#4CE0D2' : '#F2EBE0');
+  ctx.beginPath();
+  for (let x=0;x<W;x++){
+    const y = H/2 + Math.sin((x/W)*Math.PI*4 + scopeT + (df-tf)*0.06) * 20 * Math.sin((df/120)*Math.PI*0.7);
+    x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+function scopeLoop(){
+  scopeT += 0.12; drawScope();
+  rafId = requestAnimationFrame(scopeLoop);
+}
+
+/* ---- flow ---- */
+function showScreen(which){
+  $('titleScreen').style.display = which==='title' ? 'block' : 'none';
+  $('consoleScreen').style.display = which==='console' ? 'block' : 'none';
+}
+function startNew(){
+  state = freshState();
+  state.daySeq = loadLogs().filter(e=>String(e.readingId||'').startsWith(jstDateKey(new Date()).replace(/-/g,''))).length + 1;
+  $('powerToggle').checked = false;
+  $('queryInput').value = '';
+  document.querySelectorAll('#queryChips button').forEach(b=>b.classList.remove('sel'));
+  showScreen('console');
+  setStatus('電源を入れてください。');
+  renderAll(); saveProgress();
+}
+function resumeProgress(){
+  const p = loadProgress(); if (!p){ startNew(); return; }
+  state = freshState();
+  state.query = p.query||''; state.queryPreset = p.queryPreset||'';
+  state.dialDeg = typeof p.dialDeg==='number' ? p.dialDeg : 210;
+  state.targetFreq = p.targetFreq; state.activeSlot = p.activeSlot||0;
+  state.cards = (p.cards||[null,null,null,null]).map(c=>c?{id:c.id,phase:c.phase}:null);
+  if (typeof p.soundOn==='boolean'){ soundOn = p.soundOn; syncSoundBtns(); }
+  state.daySeq = loadLogs().filter(e=>String(e.readingId||'').startsWith(jstDateKey(new Date()).replace(/-/g,''))).length + 1;
+  $('queryInput').value = state.queryPreset ? '' : state.query;
+  document.querySelectorAll('#queryChips button').forEach(b=>b.classList.toggle('sel', b.dataset.q===state.queryPreset));
+  showScreen('console');
+  $('powerToggle').checked = true;
+  state.powered = true; state.ready = false;
+  setStatus('ウォームアップ中…');
+  renderAll();
+  setTimeout(()=>{ if (!state) return; state.ready = true;
+    setStatus('<span class="ready">READY</span> ― ダイヤルで波形を合わせ、LOCK してください。');
+    renderAll(); }, 1200);
+}
+function powerOn(){
+  state.powered = true; state.ready = false;
+  setStatus('ウォームアップ中… 真空管が灯るまでお待ちください。');
+  renderAll();
+  setTimeout(()=>{ $('tube1').classList.add('on'); }, 500);
+  setTimeout(()=>{
+    if (!state || !state.powered) return;
+    state.ready = true;
+    if (state.targetFreq==null) state.targetFreq = pickTargetFreq(Math.random);
+    setStatus('<span class="ready">READY</span> ― ダイヤルで波形を合わせ、LOCK してください。');
+    renderAll(); saveProgress();
+  }, 2400);
+}
+function powerOff(){
+  state.powered = false; state.ready = false; state.lockedPhase = null;
+  setStatus('電源を切りました。進行は保存されています。');
+  renderAll(); saveProgress();
+}
+function tryLock(){
+  if (!(state.powered && state.ready) || state.done) return;
+  state.lockedPhase = currentPhase();
+  SFX.click();
+  if (state.lockedPhase===PHASE_IN) SFX.lockIn(); else SFX.lockOut();
+  setStatus('位相をロックしました：<b>'+state.lockedPhase+'</b> ― レバーを引いて排出してください。');
+  renderAll();
+}
+function tryEject(){
+  if (!(state.powered && state.ready) || state.done) return;
+  if (!state.lockedPhase){ setStatus('先に LOCK PHASE で位相を固定してください。'); return; }
+  const used = state.cards.filter(Boolean).map(c=>c.id);
+  const card = drawCard(used, Math.random);
+  if (!card) return;
+  state.cards[state.activeSlot] = { id: card.id, phase: state.lockedPhase };
+  SFX.eject();
+  state.lockedPhase = null;
+  if (state.activeSlot < 3){
+    state.activeSlot++;
+    state.targetFreq = pickTargetFreq(Math.random);
+    setStatus(SLOT_NAMES[state.activeSlot-1]+' を排出しました。次は '+SLOT_NAMES[state.activeSlot]+'（'+SLOT_SUBS[state.activeSlot]+'）です。');
+  } else {
+    state.done = true;
+    const entry = buildLogEntry({ query: state.query, cards: state.cards.map((c,i)=>{
+      const cd = CARDS.find(x=>x.id===c.id); return { id: cd.id, name: cd.name, phase: c.phase }; }), daySeq: state.daySeq }, new Date());
+    appendLog(entry);
+    setTimeout(()=>SFX.stamp(), 120);
+    setStatus('鑑定が完了しました。総合判定を刻印しました。');
+    localStorage.removeItem(SAVE_KEY); refreshContinue();
+  }
+  renderAll(); saveProgress();
+}
+
+/* ---- report / history ---- */
+function openReport(){
+  if (!state.done) return;
+  const code = computeReviewStatus(state.cards);
+  $('reportMeta').textContent = '問い：' + (state.query || '今日の運勢') + ' ／ 総合判定：' + code;
+  $('reportBody').innerHTML = state.cards.map((c,i)=>{
+    const card = CARDS.find(x=>x.id===c.id);
+    const isIn = c.phase===PHASE_IN;
+    return '<div class="report-card"><h3>'+SLOT_NAMES[i]+'（'+SLOT_SUBS[i]+'） ― '+(isIn?'IN-PHASE（同相）':'OUT-OF-PHASE（逆相）')+'</h3>'+
+      '<p class="rc-name">'+String(card.id).padStart(2,'0')+' '+card.name+'（'+card.sub+'）</p>'+
+      '<p class="rc-text">'+(isIn?card.inT:card.outT)+'</p></div>';
+  }).join('') + '<div class="report-card"><h3>REVIEW STATUS</h3><p class="rc-name">'+code+'</p>'+
+    '<p class="rc-text">'+(code==='ALLOW'?'承認・前進可。同相がそろい、波が噛み合っている鑑定です。':code==='HOLD'?'条件付き・要確認。同相と逆相が拮抗し、確認してから進むべき点がある鑑定です。':'見直し・待機推奨。結論も証跡も逆相が優勢な鑑定です。')+'</p></div>';
+  $('reportOverlay').classList.add('open');
+}
+function openHistory(){
+  const logs = loadLogs().slice().reverse();
+  $('historyMeta').textContent = logs.length ? ('保存件数：' + logs.length + '件（最大50件）') : 'まだ鑑定ログがありません。';
+  $('historyBody').innerHTML = logs.map(e=>
+    '<div class="log-item"><div class="li-date">'+e.timestamp+' ／ '+e.readingId+'</div>'+
+    '<div class="li-q">問い：'+(e.query||'―')+' ／ 判定：'+e.reviewStatus+'</div>'+
+    '<div class="li-cards">'+e.cards.map(c=>c.slot+': '+c.name+'（'+(c.phase===PHASE_IN?'同相':'逆相')+'）').join('<br>')+'</div></div>'
+  ).join('') || '<p>鑑定を完了すると、ここに記録が残ります。</p>';
+  $('historyOverlay').classList.add('open');
+}
+
+/* ---- sound buttons ---- */
+function syncSoundBtns(){
+  [$('btnSound'), $('btnSoundTitle')].forEach(b=>{ if (b) b.textContent = soundOn ? '♪' : '♪̸'; });
+  if (!soundOn && audioCtx){ try { audioCtx.close(); } catch(e){} audioCtx = null; }
+}
+function toggleSound(){ soundOn = !soundOn; syncSoundBtns(); if (state) saveProgress(); }
+
+/* ---- wiring ---- */
+function init(){
+  state = freshState();
+  refreshContinue(); syncSoundBtns();
+  if (DEBUG){ $('debugBox').style.display=''; document.querySelectorAll('#debugBox button').forEach(b=>{
+    b.addEventListener('click', ()=>{ state.override = b.dataset.ov; $('debugState').textContent = state.override; renderAll(); });
+  }); }
+  $('btnSoundTitle').addEventListener('click', toggleSound);
+  $('btnSound').addEventListener('click', toggleSound);
+  let confirmStep = 0;
+  $('btnStart').addEventListener('click', ()=>{
+    if (!loadProgress()){ startNew(); return; }
+    confirmStep = 1;
+    $('confirmText').textContent = '進行中の鑑定があります。はじめから始めると、進行中の鑑定は消えます。（1／3）';
+    $('confirmDialog').showModal();
+  });
+  $('confirmYes').addEventListener('click', ()=>{
+    if (confirmStep < 3){
+      confirmStep++;
+      $('confirmText').textContent = '本当に消してよろしいですか？ 過去の鑑定ログは消えません。（'+confirmStep+'／3）';
+      return;
+    }
+    $('confirmDialog').close(); localStorage.removeItem(SAVE_KEY); startNew();
+  });
+  $('confirmNo').addEventListener('click', ()=>$('confirmDialog').close());
+  $('btnContinue').addEventListener('click', resumeProgress);
+  $('btnToTitle').addEventListener('click', ()=>{ saveProgress(); showScreen('title'); refreshContinue(); });
+  $('btnHistory').addEventListener('click', openHistory);
+  $('btnCloseHistory').addEventListener('click', ()=>$('historyOverlay').classList.remove('open'));
+  $('btnReport').addEventListener('click', openReport);
+  $('btnCloseReport').addEventListener('click', ()=>$('reportOverlay').classList.remove('open'));
+  $('btnNew').addEventListener('click', startNew);
+  document.querySelectorAll('#queryChips button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('#queryChips button').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); state.queryPreset = b.dataset.q; state.query = b.dataset.q;
+      $('queryInput').value=''; SFX.click(); saveProgress();
+    });
+  });
+  $('queryInput').addEventListener('input', e=>{
+    state.query = e.target.value.trim(); state.queryPreset = '';
+    document.querySelectorAll('#queryChips button').forEach(x=>x.classList.remove('sel'));
+    saveProgress();
+  });
+  $('powerToggle').addEventListener('change', e=>{ SFX.click(); e.target.checked ? powerOn() : powerOff(); });
+  $('btnLock').addEventListener('click', tryLock);
+  document.querySelectorAll('.step-btns button').forEach(b=>{
+    b.addEventListener('click', ()=>{ rotateDial(Number(b.dataset.step)); });
+  });
+  /* dial drag: circular */
+  const dial = $('dial'); let dragging = false, lastAng = null, detent = 0;
+  function angOf(e){
+    const r = dial.getBoundingClientRect();
+    return Math.atan2(e.clientY-(r.top+r.height/2), e.clientX-(r.left+r.width/2)) * 180/Math.PI;
+  }
+  dial.addEventListener('pointerdown', e=>{ dragging = true; lastAng = angOf(e); dial.setPointerCapture(e.pointerId); });
+  dial.addEventListener('pointermove', e=>{
+    if (!dragging) return;
+    const a = angOf(e); let d = a - lastAng;
+    if (d > 180) d -= 360; if (d < -180) d += 360;
+    lastAng = a; rotateDial(d, true);
+  });
+  ['pointerup','pointercancel'].forEach(ev=>dial.addEventListener(ev, ()=>{ dragging=false; }));
+  dial.addEventListener('wheel', e=>{ e.preventDefault(); rotateDial(e.deltaY>0?3:-3); }, { passive:false });
+  function rotateDial(delta, fromDrag){
+    state.dialDeg += delta;
+    if (state.lockedPhase){ state.lockedPhase = null; setStatus('ダイヤルが動いたため、ロックが解除されました。'); }
+    const step = Math.floor(state.dialDeg/6);
+    if (step !== detent){ detent = step; if (audioCtx && soundOn) SFX.ratchet(); }
+    renderAll();
+  }
+  window.__rotateDial = rotateDial;
+  /* eject lever: drag down or click */
+  const lever = $('leverHandle'); let leverDrag = null, suppressLeverClick = false;
+  lever.addEventListener('pointerdown', e=>{ leverDrag = e.clientY; lever.setPointerCapture(e.pointerId); });
+  lever.addEventListener('pointermove', e=>{
+    if (leverDrag==null) return;
+    const dy = Math.max(0, Math.min(48, e.clientY - leverDrag));
+    lever.style.top = (2+dy)+'px';
+    if (dy >= 44){ leverDrag = null; lever.style.top='2px'; suppressLeverClick = true; tryEject(); }
+  });
+  ['pointerup','pointercancel'].forEach(ev=>lever.addEventListener(ev, ()=>{ leverDrag=null; lever.style.top='2px'; }));
+  lever.addEventListener('click', ()=>{ if (suppressLeverClick){ suppressLeverClick=false; return; } tryEject(); });
+  renderAll();
+  if (typeof window.__ARCANA_TEST__ === 'undefined') scopeLoop();
+}
+if (typeof document !== 'undefined' && document.getElementById) init();
+</script>
 </body>
 </html>
