@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ARCANA TUNER '63</title>
 <meta name="description" content="1963年の軌道観測所の真空管＆パンチカード式タロットリーディング機を操作する、証跡レビュー式タロット。">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F2EBE0">
+<meta name="apple-mobile-web-app-title" content="ARCANA TUNER '63">
 <style>
 :root{
   --ivory:#F2EBE0; --teal:#1F6E78; --orange:#D95B30; --mustard:#E0A526;
@@ -29,8 +35,9 @@ button{font-family:inherit;cursor:pointer}
 #consoleScreen{display:none}
 .logo-plate{
   border:3px solid var(--line); background:var(--panel); box-shadow:var(--shadow);
-  padding:28px 16px 22px; text-align:center; margin-top:6px; position:relative;
+  padding:10px; text-align:center; margin-top:6px; position:relative;
 }
+.title-logo{display:block;width:100%;height:auto;border-radius:4px}
 .logo-plate::before,.logo-plate::after{
   content:""; position:absolute; top:8px; width:9px; height:9px; border-radius:50%;
   background:var(--ivory); border:2px solid var(--line);
@@ -226,16 +233,13 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <button class="icon-btn" id="btnSoundTitle" type="button" aria-label="サウンド切替">♪</button>
     </div>
     <div class="logo-plate">
-      <p class="logo-kicker">ORBITAL OBSERVATORY ・ 1963</p>
-      <p class="logo-main">ARCANA<br>TUNER <span class="y63">'63</span></p>
-      <p class="logo-sub">アルカナ・チューナー</p>
-      <p class="logo-note">真空管＆パンチカード式タロットリーディング機<br>ロゴ画像は納品待ち（タイポグラフィ仮組み）</p>
+      <img class="title-logo" src="logo.jpg" alt="ARCANA TUNER '63 アルカナ・チューナー タイトルロゴ">
     </div>
     <div class="menu">
       <button type="button" class="primary" id="btnStart">はじめから</button>
       <button type="button" id="btnContinue" style="display:none">つづきから</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.2.0 (JUDGEMENT v1.1)</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.3.0</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
