@@ -169,6 +169,10 @@ button{font-family:inherit;cursor:pointer;color:var(--charcoal);white-space:nowr
 .slot .empty{color:#9a917e;font-size:13px}
 .card-view{display:flex;gap:12px;align-items:flex-start}
 .card-view svg{flex:none}
+.card-view img.card-art{flex:none;width:64px;height:85px;object-fit:cover;border:2px solid var(--line);border-radius:6px;background:var(--ivory)}
+.report-card{overflow:hidden}
+.report-card img.rc-art{float:left;width:76px;height:101px;object-fit:cover;border:2px solid var(--line);border-radius:6px;margin:0 12px 6px 0;background:var(--ivory)}
+.card-view img.card-art.rev,.report-card img.rc-art.rev{transform:rotate(180deg)}
 .card-view .cname{font-size:16px;font-weight:900;margin:0}
 .card-view .csub{font-size:12px;color:var(--teal);font-weight:700;margin:1px 0 4px}
 .card-view .cphase{font-size:11px;font-weight:900;letter-spacing:.1em;padding:2px 8px;border-radius:9px;
@@ -249,7 +253,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <button type="button" class="primary" id="btnStart">はじめから</button>
       <button type="button" id="btnContinue" style="display:none">つづきから</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.4.1</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.1</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
@@ -526,6 +530,9 @@ function contradictionText(cards){
   return '注意：大枠は前進可ですが、RISK の ' + risk.suit + ' ' + risk.rank + ' が逆相の高ランクで出ています。この箇所だけ検証なしに押すと事故ります。着手前に、この1点の点検を挟んでください。';
 }
 function patternJp(p){ return p === 'IN' ? '同相優勢' : p === 'OUT' ? '逆相優勢' : '拮抗'; }
+function minorArtPath(suit, rank){
+  return 'cards-minor/card-' + suit.toLowerCase() + '-' + rank.toLowerCase() + '.jpg';
+}
 function minorGlyphSVG(suit){
   const s = SUITS[suit] || SUITS.PULSE;
   const c = s.color;
@@ -763,6 +770,22 @@ const SFX = {
 
 /* ---- rendering ---- */
 function setStatus(html){ $('statusLine').innerHTML = html; }
+/* if card art fails to load, fall back to the stage-A suit glyph */
+function artFallback(img, suit){
+  const s = document.createElement('span');
+  s.innerHTML = minorGlyphSVG(suit);
+  img.replaceWith(s);
+}
+function majorArtPath(id){
+  const card = CARDS.find(x=>x.id===id);
+  return 'cards/card-' + String(id).padStart(2,'0') + '-' + card.name.toLowerCase().replace(/ /g,'-') + '.jpg';
+}
+function artFallbackMajor(img, id){
+  const card = CARDS.find(x=>x.id===id);
+  const s = document.createElement('span');
+  s.innerHTML = glyphSVG(card.glyph);
+  img.replaceWith(s);
+}
 function renderSlots(){
   for (let i=0;i<4;i++){
     const el = $('slot'+i), c = state.cards[i];
@@ -773,7 +796,7 @@ function renderSlots(){
       const mc = findMinor(c.suit, c.rank);
       const isIn = c.phase===PHASE_IN;
       el.innerHTML = '<p class="slot-name">'+SLOT_NAMES[i]+' <small>'+SLOT_SUBS[i]+'</small></p>'+
-        '<div class="card-view">'+minorGlyphSVG(c.suit)+'<div>'+
+        '<div class="card-view"><img class="card-art'+(isIn?'':' rev')+'" src="'+minorArtPath(c.suit, c.rank)+'" alt="'+c.suit+' '+c.rank+'" onerror="artFallback(this,\''+c.suit+'\')"><div>'+
         '<p class="cname">'+c.suit+' '+c.rank+'</p>'+
         '<p class="csub">'+SUITS[c.suit].jp+'</p>'+
         '<span class="cphase '+(isIn?'in':'out')+'">'+(isIn?'IN-PHASE':'OUT-OF-PHASE')+'</span>'+
@@ -782,7 +805,7 @@ function renderSlots(){
       const card = CARDS.find(x=>x.id===c.id);
       const isIn = c.phase===PHASE_IN;
       el.innerHTML = '<p class="slot-name">'+SLOT_NAMES[i]+' <small>'+SLOT_SUBS[i]+'</small></p>'+
-        '<div class="card-view">'+glyphSVG(card.glyph)+'<div>'+
+        '<div class="card-view"><img class="card-art'+(isIn?'':' rev')+'" src="'+majorArtPath(card.id)+'" alt="'+card.name+'" onerror="artFallbackMajor(this,'+card.id+')"><div>'+
         '<p class="cname">'+String(card.id).padStart(2,'0')+' '+card.name+'</p>'+
         '<p class="csub">'+card.sub+'</p>'+
         '<span class="cphase '+(isIn?'in':'out')+'">'+(isIn?'IN-PHASE':'OUT-OF-PHASE')+'</span>'+
@@ -993,12 +1016,14 @@ function openReport(){
       const mc = findMinor(c.suit, c.rank);
       const s = SUITS[c.suit];
       return '<div class="report-card"><h3>'+SLOT_NAMES[i]+'（'+SLOT_SUBS[i]+'） ― '+(isIn?'IN-PHASE（同相）':'OUT-OF-PHASE（逆相）')+'</h3>'+
+        '<img class="rc-art'+(isIn?'':' rev')+'" src="'+minorArtPath(c.suit, c.rank)+'" alt="'+c.suit+' '+c.rank+'" onerror="this.style.display=\'none\'">'+
         '<p class="rc-name">'+c.suit+' '+c.rank+'（'+s.jp+'）</p>'+
         '<p class="rc-text">系統の役割：'+s.role+'</p>'+
         '<p class="rc-text">'+(isIn?mc.inS:mc.outS)+'</p></div>';
     }
     const card = CARDS.find(x=>x.id===c.id);
     return '<div class="report-card"><h3>'+SLOT_NAMES[i]+'（'+SLOT_SUBS[i]+'） ― '+(isIn?'IN-PHASE（同相）':'OUT-OF-PHASE（逆相）')+'</h3>'+
+      '<img class="rc-art'+(isIn?'':' rev')+'" src="'+majorArtPath(card.id)+'" alt="'+card.name+'" onerror="this.style.display=\'none\'">'+
       '<p class="rc-name">'+String(card.id).padStart(2,'0')+' '+card.name+'（'+card.sub+'）</p>'+
       '<p class="rc-text">'+(isIn?card.inT:card.outT)+'</p></div>';
   }).join('');
