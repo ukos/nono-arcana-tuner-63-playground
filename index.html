@@ -33,6 +33,9 @@ button{font-family:inherit;cursor:pointer;color:var(--charcoal);white-space:nowr
 /* ---------- title screen (standard v1.1) ---------- */
 #titleScreen{display:block}
 #consoleScreen{display:none}
+#consoleScreen{flex-direction:column;height:100dvh}
+#consoleScreen .chead,#consoleScreen .debug-box,#queryPanel{flex:none}
+.console-grid{flex:1;min-height:0;overflow-y:auto;padding-bottom:16px;-webkit-overflow-scrolling:touch}
 .logo-plate{
   border:3px solid var(--line); background:var(--panel); box-shadow:var(--shadow);
   padding:10px; text-align:center; margin-top:6px; position:relative;
@@ -198,6 +201,7 @@ button{font-family:inherit;cursor:pointer;color:var(--charcoal);white-space:nowr
 .action-row button{
   flex:1;min-width:140px;height:48px;border-radius:10px;border:2.5px solid var(--line);
   background:var(--panel);font-weight:800;font-size:14px;box-shadow:3px 3px 0 rgba(43,42,41,.85);
+  text-align:center;
 }
 .action-row button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
 /* overlays */
@@ -255,7 +259,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <button type="button" class="primary" id="btnStart">はじめから</button>
       <button type="button" id="btnContinue" style="display:none">つづきから</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.2</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.3</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
@@ -911,7 +915,7 @@ function scopeLoop(){
 /* ---- flow ---- */
 function showScreen(which){
   $('titleScreen').style.display = which==='title' ? '' : 'none';
-  $('consoleScreen').style.display = which==='console' ? 'block' : 'none';
+  $('consoleScreen').style.display = which==='console' ? 'flex' : 'none';
 }
 function startNew(){
   state = freshState();
