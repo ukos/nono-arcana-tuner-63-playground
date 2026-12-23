@@ -259,7 +259,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <button type="button" class="primary" id="btnStart">START</button>
       <button type="button" id="btnHistoryTitle">履歴</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.4</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.7.0</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
@@ -351,7 +351,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
           </div>
           <div class="lever-row">
             <div class="lever-slot"><div class="lever-handle" id="leverHandle"></div></div>
-            <p class="lever-lab"><b>EJECT LEVER</b><br>ロックしたら、レバーを下へ引いてカードを排出します（タップでも引けます）。</p>
+            <p class="lever-lab"><b>EJECT LEVER</b><br>VERDICT（最初の1枚）は、ロックしてレバーを引くと排出されます（タップでも引けます）。残りの証跡3枚は自動で排出されます。</p>
           </div>
         </div>
       </div>
@@ -396,28 +396,28 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
 'use strict';
 /* ================= data (GDD Part 1 canonical) ================= */
 const CARDS = [
-{id:0,name:'THE LAUNCH',sub:'未踏の軌道',glyph:'launch',inT:'軽やかな着手。未知の条件を受け入れて一歩目を切る好機。',outT:'準備不足の打ち上げ。勢い任せで足元の確認が抜けている。',inS:'初動の波が合う。前提を最小限にして着手を切る。',outS:'助走不足のまま発射。足元の確認と燃料残量を再点検。'},
-{id:1,name:'THE OPERATOR',sub:'管制卓',glyph:'operator',inT:'手元の道具と技術が噛み合う。自分で流れを組み替えられる。',outT:'器用貧乏や空回り。ツマミをいじりすぎて出力が分散している。',inS:'手元と回路が直結。自分で流れを組み替えられる。',outS:'ツマミ過多で空回り。操作を1系統に絞って戻す。'},
-{id:2,name:'THE RECEIVER',sub:'静音受信',glyph:'receiver',inT:'まだ言葉にならない違和感に答えがある。今は観察と待機。',outT:'情報過多でノイズ混入。直感を疑いすぎるか、閉じこもりすぎ。',inS:'沈黙の中に手がかり。今は受信と観察を優先。',outS:'雑音過多で誤読。推測を止め、一次情報だけ残す。'},
-{id:3,name:'THE LOUNGE',sub:'温室の恵み',glyph:'lounge',inT:'余裕と手入れが実りを呼ぶ。育てるフェーズ、環境整備が吉。',outT:'甘やかし・停滞。心地よさに留まり、次の判断が鈍っている。',inS:'環境が育つ局面。余白と手入れが成果を呼ぶ。',outS:'快適さに甘えた停滞。次の判断基準を先に置く。'},
-{id:4,name:'THE GRID',sub:'統制グリッド',glyph:'grid',inT:'規律・構造・枠組みが機能する。責任を引き受け、ルールを固定せよ。',outT:'硬直・過剰管理。枠を守ることが目的化し、現場が詰まっている。',inS:'枠組みが機能する。境界線を明文化して固定。',outS:'枠組みが現場の実態とズレている。例外規定を見直す。'},
-{id:5,name:'THE ARCHIVE',sub:'標準規格',glyph:'archive',inT:'先人の手順や定石が最短ルート。信頼できる助言や型に従う。',outT:'形式主義・思い込み。「昔からそうだから」が盲点になっている。',inS:'定石が最短路。実績ある手順をそのまま適用。',outS:'形式主義の盲点。「前例通り」を一度疑う。'},
-{id:6,name:'THE LINK',sub:'共鳴回路',glyph:'link',inT:'価値観の一致・良好な連携。相性や納得感を基準に選ぶべき時。',outT:'優柔不断・ミスマッチ。どれかを選ぶのを先送りして消耗している。',inS:'噛み合う接続。納得感と相性を軸に選択。',outS:'決断の先送りで消耗。不要な選択肢を切り落とす。'},
-{id:7,name:'THE THRUST',sub:'推進器',glyph:'thrust',inT:'迷いのない前進。対立する条件を抱えたまま突破できる勢い。',outT:'制御不能・暴走。速度は出ているが、舵取りと減速計画が不在。',inS:'迷いなき推進。摩擦を抱えたまま突破できる。',outS:'舵なき加速。減速ポイントと停止条件を決める。'},
-{id:8,name:'THE DAMPENER',sub:'緩衝制御',glyph:'dampener',inT:'力で押さず、柔らかな制御で場を収める。粘り強さが勝つ。',outT:'焦り・我慢の限界。無理に抑え込んでいる箇所が波打ち始めている。',inS:'静かな制動。柔らかな制御で場を収める。',outS:'抑え込みの限界。負荷の逃がし道を先に作る。'},
-{id:9,name:'THE BEACON',sub:'単独観測',glyph:'beacon',inT:'一度回線を切り、一人で見つめ直すことで輪郭がはっきりする。',outT:'孤立・過度の引きこもり。外からのフィードバックを遮断しすぎ。',inS:'単独観測が冴える。回線を切って輪郭を出す。',outS:'孤立と過遮断。外部の目線を1点だけ入れる。'},
-{id:10,name:'THE ORBIT',sub:'周期の転換',glyph:'orbit',inT:'タイミングの追い風。流れが切り替わる節目なので波に乗る。',outT:'噛み合わせの悪さ。今は無理に逆らわず、次の周期を待つ局面。',inS:'周期が切り替わる。流れの変わり目に乗る。',outS:'位相のズレ。無理に押さず次の周期を待つ。'},
-{id:11,name:'THE BALANCE',sub:'較正天秤',glyph:'balance',inT:'公平な判定と帳尻合わせ。数字・事実・契約に基づき線を引く。',outT:'偏り・曖昧な決着。感情や都合で目盛りがズレている可能性。',inS:'帳尻が合う。数値・事実・契約で線を引く。',outS:'目盛りの偏り。感情や都合を差し引いて再計算。'},
-{id:12,name:'THE HOLD',sub:'静止軌道',glyph:'hold',inT:'あえて動かさず、角度を変えて見ることで新しい意味が浮かぶ。',outT:'無意味な忍耐。視点が変わらないまま、ただ時間を消費している。',inS:'静止軌道で再解釈。角度を変えると鍵が見える。',outS:'惰性の待機。視点が変わらないなら撤退も検討。'},
-{id:13,name:'THE RESET',sub:'強制終了',glyph:'reset',inT:'役目を終えたものを畳む。余白を作ることで次の信号が入る。',outT:'未練・引きずり。終わらせるべき仕様や関係を手放せていない。',inS:'不要な前提を切って回線を空ける。',outS:'未練による引きずり。終わらせる対象を確定する。'},
-{id:14,name:'THE MIXER',sub:'調律混合',glyph:'mixer',inT:'異なる要素のちょうどいい配合。急がず微調整を続けると安定。',outT:'配合の崩れ・ムラ。極端に振れており、中間点を見失っている。',inS:'配合が安定。微調整を重ねて最適点へ。',outS:'振れ幅が過大。極端な案を外して中庸へ戻す。'},
-{id:15,name:'THE LOOP',sub:'帰還ループ',glyph:'loop',inT:'強い執着や魅惑的なショートカット。欲望の正体を自覚すれば扱える。',outT:'依存・抜け出せない反復。分かっているのに止められない癖が稼働中。',inS:'強い引力と近道。構造を自覚すれば扱える。',outS:'抜け出せない反復。癖のトリガーを遮断する。'},
-{id:16,name:'THE BREAKER',sub:'回路遮断',glyph:'breaker',inT:'前提の崩壊と再配線。痛みを伴うが、誤った構造が一掃される。',outT:'崩壊の先延ばし。小さな警告灯を無視したまま負荷を積み上げている。',inS:'前提の刷新。古い配線が切れて次が開く。',outS:'小さな歪みを放置したままの稼働。早期停止が吉。'},
-{id:17,name:'THE NORTH',sub:'指標星',glyph:'north',inT:'遠くても確かな希望と指針。理想のトーンを信じて整える時期。',outT:'現実逃避・期待倒れ。理想ばかり見て、今日の接地感が薄い。',inS:'遠い指標が灯る。トーンを揃えて整える。',outS:'理想先行で接地不足。今日の完了条件を小さくする。'},
-{id:18,name:'THE MIRAGE',sub:'蜃気楼帯',glyph:'mirage',inT:'曖昧な霧の中だが、想像力や感性が研ぎ澄まされている。',outT:'誤認・不安の増幅。影を見て実態以上に怯えている状態。',inS:'曖昧な霧で感性が冴える。仮説として扱う。',outS:'影の過大評価。実態と不安を分けて切り分ける。'},
-{id:19,name:'THE SOL',sub:'恒星照射',glyph:'sol',inT:'明快・成功・健全なエネルギー。隠し事なく堂々と進められる。',outT:'眩しすぎ・過信。勢いで細かいリスクを見落としやすくなっている。',inS:'明快な出力。隠さず進めて手応えを得る。',outS:'過信と眩しさ。端っこのリスク確認を忘れない。'},
-{id:20,name:'THE CALL',sub:'再呼出',glyph:'call',inT:'過去の経験や伏線が回収される。本音に呼び戻される再起動の好機。',outT:'過去の焼き直し・躊躇。合図は鳴っているのに応答を先送り中。',inS:'伏線と再起動。過去の合図に応答する時。',outS:'焼き直しと躊躇。今やる理由を再定義する。'},
-{id:21,name:'THE COMPLETE',sub:'閉回路完成',glyph:'complete',inT:'ひとつの周期が綺麗に閉じる。達成と統合、次の章への移行。',outT:'未完のループ。あと1割の詰めが甘く、閉じきらないまま残っている。',inS:'閉回路が完成。区切りをつけて次章へ。',outS:'未完の残響。最後の1割を詰めてから閉じる。'}
+{id:0,name:'THE LAUNCH',sub:'未踏の軌道',glyph:'launch',inT:'軽やかな着手。未知の条件を受け入れて一歩目を切る好機。',outT:'準備不足の打ち上げ。勢い任せで足元の確認が抜けている。',inS:'今日は始めるのに向いた日です。準備を完璧にしようとせず、まず一歩目を踏み出してください。',outS:'勢いだけで始めると空回りしやすい日です。始める前に、持ち物と段取りを一度確かめてください。'},
+{id:1,name:'THE OPERATOR',sub:'管制卓',glyph:'operator',inT:'手元の道具と技術が噛み合う。自分で流れを組み替えられる。',outT:'器用貧乏や空回り。ツマミをいじりすぎて出力が分散している。',inS:'自分の手で進められる日です。人任せにせず、自分で段取りを決めるとうまく回ります。',outS:'あれこれ手を出しすぎて散らかりやすい日です。今日はやることを一つに絞ってください。'},
+{id:2,name:'THE RECEIVER',sub:'静音受信',glyph:'receiver',inT:'まだ言葉にならない違和感に答えがある。今は観察と待機。',outT:'情報過多でノイズ混入。直感を疑いすぎるか、閉じこもりすぎ。',inS:'今日は話すより聞く日です。相手の話を最後まで聞くと、大事な手がかりが得られます。',outS:'情報が多すぎて判断を間違えやすい日です。噂や推測は置いておき、確かめたことだけで決めてください。'},
+{id:3,name:'THE LOUNGE',sub:'温室の恵み',glyph:'lounge',inT:'余裕と手入れが実りを呼ぶ。育てるフェーズ、環境整備が吉。',outT:'甘やかし・停滞。心地よさに留まり、次の判断が鈍っている。',inS:'居場所を整えると気分が向く日です。机の上や部屋を少し片付けるだけでも、気持ちが整います。',outS:'楽な方に流れて後回しが増えやすい日です。面倒なことを一つだけ、先に片付けてください。'},
+{id:4,name:'THE GRID',sub:'統制グリッド',glyph:'grid',inT:'規律・構造・枠組みが機能する。責任を引き受け、ルールを固定せよ。',outT:'硬直・過剰管理。枠を守ることが目的化し、現場が詰まっている。',inS:'決まりごとが味方する日です。約束や締め切りをきちんと守ると、信頼が積み上がります。',outS:'決めつけが実情とずれている日です。「いつもこうだから」を一度疑って、実際の様子を見てください。'},
+{id:5,name:'THE ARCHIVE',sub:'標準規格',glyph:'archive',inT:'先人の手順や定石が最短ルート。信頼できる助言や型に従う。',outT:'形式主義・思い込み。「昔からそうだから」が盲点になっている。',inS:'いつものやり方で正解の日です。新しい工夫より、慣れた手順を丁寧に進めてください。',outS:'「前にもそうしたから」で済ませると見落としが出る日です。一度だけ、理由を自分の言葉で確かめてください。'},
+{id:6,name:'THE LINK',sub:'共鳴回路',glyph:'link',inT:'価値観の一致・良好な連携。相性や納得感を基準に選ぶべき時。',outT:'優柔不断・ミスマッチ。どれかを選ぶのを先送りして消耗している。',inS:'人との縁がつながる日です。誘いや連絡には、前向きに応じてみてください。',outS:'決めるのを先送りして疲れてしまう日です。選択肢を減らして、一つに絞ってください。'},
+{id:7,name:'THE THRUST',sub:'推進器',glyph:'thrust',inT:'迷いのない前進。対立する条件を抱えたまま突破できる勢い。',outT:'制御不能・暴走。速度は出ているが、舵取りと減速計画が不在。',inS:'勢いに乗れる日です。迷っていることがあるなら、今日のうちに動いてください。',outS:'急ぎすぎて大事なことを飛ばしやすい日です。速く進める前に、止まる条件を決めておいてください。'},
+{id:8,name:'THE DAMPENER',sub:'緩衝制御',glyph:'dampener',inT:'力で押さず、柔らかな制御で場を収める。粘り強さが勝つ。',outT:'焦り・我慢の限界。無理に抑え込んでいる箇所が波打ち始めている。',inS:'穏やかに場を収められる日です。周りがざわついても、落ち着いて対応すれば収まります。',outS:'我慢が限界に近い日です。一人で抱えず、早めに誰かに頼ってください。'},
+{id:9,name:'THE BEACON',sub:'単独観測',glyph:'beacon',inT:'一度回線を切り、一人で見つめ直すことで輪郭がはっきりする。',outT:'孤立・過度の引きこもり。外からのフィードバックを遮断しすぎ。',inS:'一人の時間が冴える日です。人と離れて静かに考えると、答えが見えてきます。',outS:'閉じこもりすぎて大事な連絡を逃しやすい日です。返信だけは今日のうちにしてください。'},
+{id:10,name:'THE ORBIT',sub:'周期の転換',glyph:'orbit',inT:'タイミングの追い風。流れが切り替わる節目なので波に乗る。',outT:'噛み合わせの悪さ。今は無理に逆らわず、次の周期を待つ局面。',inS:'流れが変わる日です。これまでのやり方が通じなくなったら、新しい流れに乗り換えてください。',outS:'タイミングが合わない日です。無理に進めず、今日は次の機会を待つのが正解です。'},
+{id:11,name:'THE BALANCE',sub:'較正天秤',glyph:'balance',inT:'公平な判定と帳尻合わせ。数字・事実・契約に基づき線を引く。',outT:'偏り・曖昧な決着。感情や都合で目盛りがズレている可能性。',inS:'損得のバランスが取れる日です。お金の計算や約束ごとは、数字ではっきりさせてください。',outS:'感情で判断が傾きやすい日です。好き嫌いを一度脇に置いて、事実だけで比べてください。'},
+{id:12,name:'THE HOLD',sub:'静止軌道',glyph:'hold',inT:'あえて動かさず、角度を変えて見ることで新しい意味が浮かぶ。',outT:'無意味な忍耐。視点が変わらないまま、ただ時間を消費している。',inS:'立ち止まって考え直すと突破口が見える日です。別の角度から見直してみてください。',outS:'ただ待っているだけでは変わらない日です。見方が変わらないなら、やめる判断も考えてください。'},
+{id:13,name:'THE RESET',sub:'強制終了',glyph:'reset',inT:'役目を終えたものを畳む。余白を作ることで次の信号が入る。',outT:'未練・引きずり。終わらせるべき仕様や関係を手放せていない。',inS:'思い切って終わらせるのに向いた日です。抱えたままのことを一つ、今日で区切ってください。',outS:'終わったことを引きずりやすい日です。まず「もう終わり」と決めることから始めてください。'},
+{id:14,name:'THE MIXER',sub:'調律混合',glyph:'mixer',inT:'異なる要素のちょうどいい配合。急がず微調整を続けると安定。',outT:'配合の崩れ・ムラ。極端に振れており、中間点を見失っている。',inS:'ほどよい加減が見つかる日です。極端に振らず、少しずつ調整していくと整います。',outS:'考えが極端に振れやすい日です。真ん中あたりの無難な案に戻してください。'},
+{id:15,name:'THE LOOP',sub:'帰還ループ',glyph:'loop',inT:'強い執着や魅惑的なショートカット。欲望の正体を自覚すれば扱える。',outT:'依存・抜け出せない反復。分かっているのに止められない癖が稼働中。',inS:'いつもの癖が強く出る日です。癖に気づいていれば、それを近道にも使えます。',outS:'同じ失敗を繰り返しやすい日です。きっかけになるものを、今日は遠ざけてください。'},
+{id:16,name:'THE BREAKER',sub:'回路遮断',glyph:'breaker',inT:'前提の崩壊と再配線。痛みを伴うが、誤った構造が一掃される。',outT:'崩壊の先延ばし。小さな警告灯を無視したまま負荷を積み上げている。',inS:'予定が崩れても、それが新しい始まりになる日です。壊れたものを直すより、次に目を向けてください。',outS:'小さな違和感を見過ごすと後で大きくなる日です。気づいた時点で、早めに止めてください。'},
+{id:17,name:'THE NORTH',sub:'指標星',glyph:'north',inT:'遠くても確かな希望と指針。理想のトーンを信じて整える時期。',outT:'現実逃避・期待倒れ。理想ばかり見て、今日の接地感が薄い。',inS:'目標がはっきり見える日です。遠くのゴールに合わせて、今日の小さな一歩を決めてください。',outS:'理想が高くて手が止まりやすい日です。今日終わらせることを、小さく一つだけ決めてください。'},
+{id:18,name:'THE MIRAGE',sub:'蜃気楼帯',glyph:'mirage',inT:'曖昧な霧の中だが、想像力や感性が研ぎ澄まされている。',outT:'誤認・不安の増幅。影を見て実態以上に怯えている状態。',inS:'ひらめきが冴える日です。ただし思いつきはその場で決めず、まずメモに残してください。',outS:'不安が実物より大きく見える日です。心配ごとは、実際に起きていることと分けて考えてください。'},
+{id:19,name:'THE SOL',sub:'恒星照射',glyph:'sol',inT:'明快・成功・健全なエネルギー。隠し事なく堂々と進められる。',outT:'眩しすぎ・過信。勢いで細かいリスクを見落としやすくなっている。',inS:'表に出ていくのに向いた日です。隠さず明るく振る舞うと、手応えが返ってきます。',outS:'自信過剰で見落としが出やすい日です。うまくいっている時こそ、端っこの確認を忘れずに。'},
+{id:20,name:'THE CALL',sub:'再呼出',glyph:'call',inT:'過去の経験や伏線が回収される。本音に呼び戻される再起動の好機。',outT:'過去の焼き直し・躊躇。合図は鳴っているのに応答を先送り中。',inS:'以前のご縁や話が戻ってくる日です。昔の連絡や誘いには、丁寧に応じてみてください。',outS:'過去のやり方の焼き直しでは進まない日です。今やる理由を、今の言葉で言い直してください。'},
+{id:21,name:'THE COMPLETE',sub:'閉回路完成',glyph:'complete',inT:'ひとつの周期が綺麗に閉じる。達成と統合、次の章への移行。',outT:'未完のループ。あと1割の詰めが甘く、閉じきらないまま残っている。',inS:'一区切りつく日です。やり残しを片付けて、すっきり終わらせてください。',outS:'あと少しで終わるのに残してしまいやすい日です。最後の詰めを先にやってから、区切ってください。'}
 ];
 const SLOT_NAMES = ['VERDICT','FACT','RISK','ACTION'];
 const SLOT_SUBS = ['結論','現状・前提','盲点・リスク','次の一手'];
@@ -426,31 +426,31 @@ const LOGS_KEY = 'arcana_tuner_63_logs_v1';
 const PHASE_IN = 'IN-PHASE', PHASE_OUT = 'OUT-OF-PHASE';
 /* ================= minor arcana (spec v0.3; design v0.1 canonical) ================= */
 const SUITS = {
-  PULSE:  { jp:'出力・推進',     color:'#D95B30', role:'稼働率、熱量、着手スピード、実験の試行回数' },
-  SIGNAL: { jp:'共鳴・関係',     color:'#1F6E78', role:'空気感、合意、士気、受信の明瞭度、場との相性' },
-  VECTOR: { jp:'論理・切り分け', color:'#2B2A29', role:'仕様、検証ログ、境界線、リスク要因、鋭い指摘' },
-  PAYLOAD:{ jp:'資源・実体',     color:'#E0A526', role:'予算、工数、機材、実績、保存できる成果物' }
+  PULSE:  { jp:'出力・推進',     color:'#D95B30', role:'行動、勢い、始める力' },
+  SIGNAL: { jp:'共鳴・関係',     color:'#1F6E78', role:'人との関係、気持ち、場の空気' },
+  VECTOR: { jp:'論理・切り分け', color:'#2B2A29', role:'考え方、判断、段取り' },
+  PAYLOAD:{ jp:'資源・実体',     color:'#E0A526', role:'お金、時間、持ち物、体力' }
 };
 const MINOR_RANKS = ['ACE','02','03','04','05','06','07','08','09','10','SCOUT','COURIER','DIRECTOR','CHIEF'];
 /* pip short texts [IN, OUT] per suit — verbatim from minor-arcana-design-v0.1 §2 */
 const MINOR_PIP_TEXTS = {
-  ACE:{ PULSE:['始動スパイク正常','空回りする点火'], SIGNAL:['澄んだ初受信','感度の揺らぎ'], VECTOR:['論点が一刀両断','切れ味過多'], PAYLOAD:['確かな初期ロット','担保不足の約束'] },
-  '02':{ PULSE:['二系統の並走','出力の二股'], SIGNAL:['相互確認が成立','温度差の露呈'], VECTOR:['比較検証が機能','決め手欠如'], PAYLOAD:['最小限の配分','やりくり限界'] },
-  '03':{ PULSE:['拡散と手応え','散漫な連射'], SIGNAL:['共有の輪が完成','外部ノイズ混入'], VECTOR:['切り分け完了','摩擦の顕在化'], PAYLOAD:['基盤の定着','過不足の偏り'] },
-  '04':{ PULSE:['待機ループ安定','過冷却の停滞'], SIGNAL:['静かな合意','閉鎖的な同調'], VECTOR:['守りの境界線','視野狭窄'], PAYLOAD:['手持ちの温存','出し惜しみ'] },
-  '05':{ PULSE:['負荷テスト突入','過熱と消耗'], SIGNAL:['違和感の露呈','孤立と誤解'], VECTOR:['衝突と反証','論点の摩耗'], PAYLOAD:['欠損の可視化','損耗の放置'] },
-  '06':{ PULSE:['順調な巡航','過去の惰性'], SIGNAL:['信頼の往復','依存の残響'], VECTOR:['整理と収束','既定路線への固執'], PAYLOAD:['還元と回収','貸借の歪み'] },
-  '07':{ PULSE:['防衛ライン維持','孤軍奮闘'], SIGNAL:['芯のある拒否','疑心暗鬼'], VECTOR:['根拠の死守','揚げ足取り'], PAYLOAD:['権利の保全','維持コスト増'] },
-  '08':{ PULSE:['高速テレメトリ','制御不能の加速'], SIGNAL:['一斉同調','情報の氾濫'], VECTOR:['急転の判断','拙速な断定'], PAYLOAD:['搬入完了','梱包ミス'] },
-  '09':{ PULSE:['粘り腰の完走','限界手前の張り'], SIGNAL:['腹の括り','警戒の過剰'], VECTOR:['最終防衛線','袋小路の予感'], PAYLOAD:['備蓄十分','過剰在庫'] },
-  '10':{ PULSE:['臨界突破・次段へ','過負荷シャットダウン'], SIGNAL:['飽和と解放','感情のオーバーフロー'], VECTOR:['結論の確定','破綻寸前の理屈'], PAYLOAD:['完納・集積','重荷の超過'] }
+  ACE:{ PULSE:['やる気が湧く日です。思い立ったことは、今日のうちに始めてください。','やる気はあるのに空回りしやすい日です。始める前に、順番だけ決めてください。'], SIGNAL:['新しい出会いや連絡に恵まれる日です。第一印象を大切にしてください。','相手の気持ちを読み違えやすい日です。決めつけず、一言確かめてください。'], VECTOR:['今日は一つに絞って決める日です。決めたら、迷わずそのまま進めてください。','言い方がきつくなりやすい日です。正しいことでも、伝え方は柔らかくしてください。'], PAYLOAD:['確かな手応えのある始まりの日です。小さくても確実な一歩を選んでください。','裏付けのない約束は避ける日です。お金や物の話は、確かめてから返事をしてください。'] },
+  '02':{ PULSE:['二つのことを並行して進められる日です。両方に少しずつ手を入れてください。','あれこれ同時に手を出すと中途半端になる日です。優先順位を決めてください。'], SIGNAL:['相手と気持ちを確かめ合える日です。大事な話は、今日のうちに口に出してください。','相手との温度差に気づく日です。無理に合わせず、距離感を確かめてください。'], VECTOR:['比べて考えるのに向いた日です。選択肢を並べて、違いをはっきりさせてください。','どちらとも決めきれない日です。今日決めなくてよいことは、先送りして構いません。'], PAYLOAD:['限られた予算や時間でも回せる日です。無駄を省けば足りるはずです。','やりくりに余裕がない日です。新しい出費や約束は、今日は増やさないでください。'] },
+  '03':{ PULSE:['手を広げると手応えが返ってくる日です。誘いや機会には乗ってみてください。','集中が散りやすい日です。一度に一つずつ片付けてください。'], SIGNAL:['仲間との一体感が得られる日です。楽しいことは、みんなで分けてください。','周りの雑音に振り回されやすい日です。関係ない話は聞き流してください。'], VECTOR:['物事の整理がつく日です。問題を分けて考えると、答えが見えてきます。','意見の食い違いが表に出る日です。言い争いより、違いの確認を先にしてください。'], PAYLOAD:['土台が固まる日です。地味な準備や片付けが、後で効いてきます。','偏りが出やすい日です。多すぎるものと足りないものを、一度見直してください。'] },
+  '04':{ PULSE:['落ち着いて様子を見ていられる日です。焦らず、今のペースを保ってください。','慎重になりすぎて止まってしまう日です。小さな一歩でよいので動いてください。'], SIGNAL:['言葉にしなくても通じ合える日です。静かな時間を大切にしてください。','内輪だけで固まりやすい日です。外の人の意見も一つ聞いてみてください。'], VECTOR:['線引きがうまくいく日です。断るべきことは、はっきり断ってください。','見える範囲が狭くなっている日です。決める前に、一歩引いて全体を見てください。'], PAYLOAD:['蓄えを守れる日です。大きな出費は避け、手持ちを温存してください。','出し惜しみで機会を逃す日です。必要な場面では、思い切って使ってください。'] },
+  '05':{ PULSE:['試される場面がある日です。本番だと思って、全力で当たってください。','頑張りすぎて消耗する日です。休む時間を先に確保してください。'], SIGNAL:['小さな違和感が表に出る日です。見て見ぬふりをせず、早めに向き合ってください。','誤解されやすい日です。言いにくいことほど、丁寧に伝えてください。'], VECTOR:['意見がぶつかる日です。反論の中に、大事な気づきが混ざっています。','考えが堂々巡りする日です。一度考えるのをやめて、体を動かしてください。'], PAYLOAD:['足りないものがはっきりする日です。早めに気づけたことを良しとしてください。','小さな無駄や傷みを放置しやすい日です。気づいたら今日のうちに直してください。'] },
+  '06':{ PULSE:['順調に流れる日です。この調子で、無理なく進めてください。','惰性で続けてしまいやすい日です。本当に必要か、一度確かめてください。'], SIGNAL:['信頼が行き来する日です。頼ったり頼られたりを、気持ちよく受けてください。','誰かに頼りすぎていないか確かめる日です。自分の足で立つ部分を残してください。'], VECTOR:['話がまとまってくる日です。散らかった情報を整理して、結論に近づけてください。','決めたやり方に固執しやすい日です。うまくいかないなら、変える勇気を。'], PAYLOAD:['かけた分が返ってくる日です。貸したもの、頼んだものの確認をしてください。','貸し借りのバランスが崩れやすい日です。曖昧な約束は言葉にしてください。'] },
+  '07':{ PULSE:['自分の立場を守れる日です。流されず、譲れない線は守ってください。','一人で抱え込みやすい日です。助けを求めるのは負けではありません。'], SIGNAL:['きちんと断れる日です。無理な誘いは、はっきり断って大丈夫です。','相手の気持ちを疑いやすい日です。疑う前に、事実だけを見てください。'], VECTOR:['自分の考えを貫ける日です。根拠を持って話せば、伝わります。','細かい揚げ足取りになりやすい日です。相手の意図の方を見てください。'], PAYLOAD:['自分の権利や持ち分を守れる日です。大切な書類や約束は確かめてください。','維持するだけで精一杯になりやすい日です。本当に必要か見直してください。'] },
+  '08':{ PULSE:['物事が速く進む日です。波に乗り遅れないよう、即断即決でいきましょう。','スピードが出すぎて危ない日です。大事な判断ほど、一呼吸置いてください。'], SIGNAL:['周りと息が合う日です。みんなで進めることに向いています。','連絡や情報が多すぎて疲れる日です。返信は大事なものからで大丈夫です。'], VECTOR:['予定が急に変わりやすい日です。変更が来ても慌てず、新しい予定で組み直してください。','早とちりしやすい日です。結論を出す前に、もう一つだけ確かめてください。'], PAYLOAD:['頼んでいた物や準備が揃う日です。受け取ったら中身を確かめてください。','小さな間違いが出やすい日です。送る前、出す前に、一度点検してください。'] },
+  '09':{ PULSE:['粘り強くやり切れる日です。あと少しのところを、丁寧に仕上げてください。','限界近くまで張り詰めている日です。今日は早めに切り上げてください。'], SIGNAL:['覚悟が決まる日です。迷いを捨てて、腹を括って進んでください。','警戒しすぎて身動きが取れない日です。心配のしすぎは体力を奪います。'], VECTOR:['譲れない一線を守る日です。ここだけは、という点を決めてください。','このままでは行き詰まる予感の日です。早めに別の道を探してください。'], PAYLOAD:['備えが足りている日です。安心して、今日のことに集中してください。','抱えすぎているものがある日です。使わないものは、手放す候補にしてください。'] },
+  '10':{ PULSE:['一つの山を越えて次に進める日です。達成感を味わって、次へ向かってください。','抱えすぎで止まってしまう日です。今日は荷物を下ろす日だと思ってください。'], SIGNAL:['気持ちが満ちて、解放される日です。溜めていた思いは言葉にしてください。','感情が溢れやすい日です。大事な話は、落ち着いてからにしてください。'], VECTOR:['結論が出る日です。決めたことを、言葉にして残してください。','理屈が破綻しそうな日です。前提から間違っていないか、確かめてください。'], PAYLOAD:['積み上げてきたものが形になる日です。成果を受け取ってください。','荷物が重くなりすぎた日です。人に渡せるものは、渡してください。'] }
 };
 /* court short texts [IN, OUT] per rank — verbatim from minor-arcana-design-v0.1 §3 (shared across suits) */
 const MINOR_COURT_TEXTS = {
-  SCOUT:['小さな仮説検証・新着ログの芽','確認不足の速報・見習いミス'],
-  COURIER:['突破力・即断即決の運び屋','突貫工事・前後の文脈無視'],
-  DIRECTOR:['成熟した判断・文脈の統合','感情バイアス・内輪の忖度'],
-  CHIEF:['構造の掌握・揺るがない基準','権威の硬直・現場乖離']
+  SCOUT:['小さな試みが芽を出す日です。新しいことは、まず小さく試してください。','うっかりミスが出やすい日です。送る前、出す前に、もう一度見直してください。'],
+  COURIER:['素早い行動が功を奏する日です。頼まれたことは、即座に動いてください。','急ぐあまり前後を見落とす日です。走り出す前に、周りを一度見てください。'],
+  DIRECTOR:['落ち着いた判断ができる日です。全体を見て、穏やかに決めてください。','身内びいきや感情で判断が傾く日です。外の人の目線も借りてください。'],
+  CHIEF:['物事の全体像が見える日です。自分の基準をはっきり示すと、周りがついてきます。','目上の人の言うことが現場とずれているかもしれません。鵜呑みにせず、自分の目で確かめてください。']
 };
 const MINOR_CARDS = [];
 Object.keys(SUITS).forEach(suit => {
@@ -470,24 +470,24 @@ function drawMinor(usedKeys, rng){
 /* ================= annotations (spec v0.3 §4; texts verbatim) ================= */
 const COHERENCE_TEXTS = {
   PULSE: {
-    IN:'支配系統は PULSE（出力）です。稼働と着手の熱量が本日の推進力になっています。勢いを止めず、試行回数を稼いでください。',
-    OUT:'支配系統は PULSE（出力）ですが、逆相に偏っています。過熱と空回りの点検を、着手より先に行ってください。',
-    BALANCED:'支配系統は PULSE（出力）ですが、位相は拮抗しています。出力の出しどころを1系統に絞ると流れが定まります。'
+    IN:'今日の中心は「動くこと」です。勢いがあるうちに、試す回数を増やしてください。',
+    OUT:'今日の中心は「動くこと」ですが、空回りに注意です。始める前に、力の入れどころを一つに絞ってください。',
+    BALANCED:'今日の中心は「動くこと」です。ただし向きは半々です。動く場面と休む場面を分けてください。'
   },
   SIGNAL: {
-    IN:'支配系統は SIGNAL（共鳴）です。場の空気と合意が本日の受信感度を決めています。共有の輪を先に整えてください。',
-    OUT:'支配系統は SIGNAL（共鳴）ですが、逆相に偏っています。温度差と誤読が支配要因です。一次情報だけを残して確認し直してください。',
-    BALANCED:'支配系統は SIGNAL（共鳴）ですが、位相は拮抗しています。合意できている点と、できていない点を分けてください。'
+    IN:'今日の中心は「人とのつながり」です。場の空気と相手の気持ちが、今日の鍵を握っています。',
+    OUT:'今日の中心は「人とのつながり」ですが、温度差に注意です。思い込みを置いて、相手の言葉をそのまま聞いてください。',
+    BALANCED:'今日の中心は「人とのつながり」です。分かり合えている点と、そうでない点を分けて考えてください。'
   },
   VECTOR: {
-    IN:'支配系統は VECTOR（論理）です。仕様と検証を先に固めることが、本日の最短路になっています。',
-    OUT:'支配系統は VECTOR（論理）ですが、逆相に偏っています。論点の摩耗と決め手の欠如が支配要因です。比較の基準を1つに定めてください。',
-    BALANCED:'支配系統は VECTOR（論理）ですが、位相は拮抗しています。切り分けは進んでいますが、結論の確定はまだ先です。'
+    IN:'今日は気持ちより段取りが大事な日です。やる順番を決めてから動くと、無駄が減ります。',
+    OUT:'今日の中心は「段取り」ですが、考えがまとまりにくい日です。比べる基準を一つに決めてください。',
+    BALANCED:'今日の中心は「段取り」です。整理は進んでいますが、結論はまだ先です。焦らず分けて考えてください。'
   },
   PAYLOAD: {
-    IN:'支配系統は PAYLOAD（実体）です。予算・工数・機材といった手持ちが、本日の土台になっています。配分を明文化してください。',
-    OUT:'支配系統は PAYLOAD（実体）ですが、逆相に偏っています。担保不足と損耗が支配要因です。手持ちの棚卸しを先に行ってください。',
-    BALANCED:'支配系統は PAYLOAD（実体）ですが、位相は拮抗しています。温存すべきものと、投入すべきものを分けてください。'
+    IN:'今日の中心は「手持ちの使い方」です。お金・時間・道具の配分を、はっきり決めてください。',
+    OUT:'今日の中心は「手持ちの使い方」ですが、不足に注意です。始める前に、手持ちを数え直してください。',
+    BALANCED:'今日の中心は「手持ちの使い方」です。残すものと使うものを分けてください。'
   }
 };
 const HIGH_RANKS = ['08','09','10','CHIEF'];
@@ -511,13 +511,13 @@ function computeAnnotations(cards){
 }
 function coherenceText(coh){
   if (!coh) return '';
-  return (coh.triple ? '全証跡が同一系統です。' : '') + COHERENCE_TEXTS[coh.suit][coh.pattern];
+  return (coh.triple ? '証跡3枚がすべて同じテーマです。' : '') + COHERENCE_TEXTS[coh.suit][coh.pattern];
 }
 function contradictionText(cards){
   const risk = cards[2];
-  return '注意：大枠は前進可ですが、RISK の ' + risk.suit + ' ' + risk.rank + ' が逆相の高ランクで出ています。この箇所だけ検証なしに押すと事故ります。着手前に、この1点の点検を挟んでください。';
+  return '注意：全体としては進めてよい流れですが、RISK（気をつける点）の ' + risk.suit + ' ' + risk.rank + ' が逆向きで強く出ています。始める前に、この1点だけ確かめてください。';
 }
-function patternJp(p){ return p === 'IN' ? '同相優勢' : p === 'OUT' ? '逆相優勢' : '拮抗'; }
+function patternJp(p){ return p === 'IN' ? '順向きが多め' : p === 'OUT' ? '逆向きが多め' : '半々'; }
 function minorArtPath(suit, rank){
   return 'cards-minor/card-' + suit.toLowerCase() + '-' + rank.toLowerCase() + '.jpg';
 }
@@ -681,7 +681,7 @@ let scopeT = 0, rafId = null;
 function freshState(){
   return { query:'', queryPreset:'', powered:false, ready:false, dialDeg:210,
     targetFreq:null, lockedPhase:null, override:'AUTO',
-    activeSlot:0, cards:[null,null,null,null], done:false, daySeq:1 };
+    activeSlot:0, cards:[null,null,null,null], done:false, auto:false, daySeq:1 };
 }
 function loadLogs(){
   let logs = [];
@@ -785,9 +785,9 @@ function renderSlots(){
   if (state.done){
     const r = evaluateReview(state.cards);
     const code = r.status;
-    const sub = code==='ALLOW' ? (r.overrideFlag ? '承認（OVERRIDE）・前提を覆す強い追い風' : '承認・前進可')
-      : code==='HOLD' ? '条件付き・要確認' : code==='REVISE' ? '見直し・待機推奨' : '特例・要観測（全4枚が逆相）';
-    const flags = r.flaggedSlots.length ? '<p class="stamp-flags">FLAGS: ' + r.flaggedSlots.join(', ') + ' ― 要再点検</p>' : '';
+    const sub = code==='ALLOW' ? (r.overrideFlag ? '根拠が揃っています。進めてよい日です' : '進めてよい日です')
+      : code==='HOLD' ? '今日は様子見がよい日です' : code==='REVISE' ? 'やり方を見直す日です' : '今日は無理をしない日です';
+    const flags = r.flaggedSlots.length ? '<p class="stamp-flags">FLAGS: ' + r.flaggedSlots.join(', ') + ' ― 逆向きのカードです</p>' : '';
     const ann = computeAnnotations(state.cards);
     const coh = ann.coherence ? '<p class="stamp-sub">'+coherenceText(ann.coherence)+'</p>' : '';
     const con = ann.contradiction ? '<p class="stamp-flags">'+contradictionText(state.cards)+'</p>' : '';
@@ -826,7 +826,8 @@ function renderMachine(){
     lamp.className = 'phase-lamp';
     $('phaseText').textContent = '未ロック';
   }
-  $('btnLock').disabled = !(state.powered && state.ready && !state.done);
+  $('btnLock').disabled = !(state.powered && state.ready && !state.done) || !!state.auto;
+  $('powerToggle').disabled = !!state.auto;
   $('tube1').classList.toggle('on', state.powered);
   $('tube2').classList.toggle('on', state.powered && state.ready);
 }
@@ -917,8 +918,29 @@ function tryLock(){
   renderAll();
 }
 function tryEject(){
-  if (!(state.powered && state.ready) || state.done) return;
+  if (!(state.powered && state.ready) || state.done || state.auto) return;
   if (!state.lockedPhase){ setStatus('先に LOCK PHASE で位相を固定してください。'); return; }
+  performEject();
+}
+/* auto evidence: after the manual VERDICT, slots 1-3 eject automatically with
+   genuinely random cards (drawn inside performEject) and random phases. */
+function autoEvidenceStep(token){
+  if (!state || state !== token || !state.auto || state.done) return false;
+  state.lockedPhase = Math.random() < 0.5 ? PHASE_IN : PHASE_OUT;
+  performEject();
+  if (state.done){ state.auto = false; renderAll(); return false; }
+  setStatus('証跡を自動で排出しています…（あと ' + (4 - state.activeSlot) + ' 枚）');
+  return true;
+}
+function startAutoEvidence(){
+  const token = state;
+  state.auto = true;
+  setStatus('VERDICT が決まりました。残りの証跡は自動で排出されます…');
+  renderAll();
+  const tick = ()=>{ if (autoEvidenceStep(token)) setTimeout(tick, 780); };
+  setTimeout(tick, 780);
+}
+function performEject(){
   const slot = state.activeSlot;
   let ref;
   if (slot === 0){
@@ -957,7 +979,7 @@ function openReport(){
   $('reportMeta').textContent = '問い：' + (state.query || '今日の運勢') + ' ／ 総合判定：' + code +
     (review.overrideFlag ? ' (OVERRIDE)' : '') +
     (review.flaggedSlots.length ? ' ／ FLAGS: ' + review.flaggedSlots.join(', ') : '') +
-    (ann.coherence ? ' ／ 支配要因：' + ann.coherence.suit + '（' + patternJp(ann.coherence.pattern) + '）' : '');
+    (ann.coherence ? ' ／ 今日の中心：' + ann.coherence.suit + '（' + patternJp(ann.coherence.pattern) + '）' : '');
   const cardsHtml = state.cards.map((c,i)=>{
     const isIn = c.phase===PHASE_IN;
     if (c.kind === 'minor'){
@@ -966,7 +988,7 @@ function openReport(){
       return '<div class="report-card"><h3>'+SLOT_NAMES[i]+'（'+SLOT_SUBS[i]+'） ― '+(isIn?'IN-PHASE（同相）':'OUT-OF-PHASE（逆相）')+'</h3>'+
         '<img class="rc-art'+(isIn?'':' rev')+'" src="'+minorArtPath(c.suit, c.rank)+'" alt="'+c.suit+' '+c.rank+'" onerror="this.style.display=\'none\'">'+
         '<p class="rc-name">'+c.suit+' '+c.rank+'（'+s.jp+'）</p>'+
-        '<p class="rc-text">系統の役割：'+s.role+'</p>'+
+        '<p class="rc-text">テーマ：'+s.role+'</p>'+
         '<p class="rc-text">'+(isIn?mc.inS:mc.outS)+'</p></div>';
     }
     const card = CARDS.find(x=>x.id===c.id);
@@ -979,11 +1001,18 @@ function openReport(){
   if (ann.coherence) notes.push(coherenceText(ann.coherence));
   if (ann.contradiction) notes.push(contradictionText(state.cards));
   const notesHtml = notes.length ? '<div class="report-card"><h3>注記 ― ANNOTATIONS</h3>' + notes.map(t=>'<p class="rc-text">'+t+'</p>').join('') + '</div>' : '';
-  $('reportBody').innerHTML = cardsHtml + notesHtml + '<div class="report-card"><h3>REVIEW STATUS</h3><p class="rc-name">'+code+(review.overrideFlag?' (OVERRIDE)':'')+'</p>'+
-    '<p class="rc-text">'+(code==='ALLOW' ? (review.overrideFlag ? '承認（OVERRIDE）。証跡3枚がすべて同相のため、結論の逆相を上書きして前進可。前提の刷新を伴う突破です。' : '承認・前進可。結論は同相で、証跡の過半が裏付けています。'+(review.flaggedSlots.length ? '残る ' + review.flaggedSlots.join(', ') + ' のみ軽く確認して進行可。' : '全証跡が整合しています。'))
-      : code==='HOLD' ? '条件付き・要確認。結論と証跡が拮抗しています。'+(review.flaggedSlots.length ? review.flaggedSlots.join(' / ') + ' を再点検してから着手してください。' : '結論の逆相を要確認。')
-      : code==='REVISE' ? '見直し・待機推奨。結論・証跡ともに逆相優勢です。今日は着手せず、問いの切り分けと再チューニングを推奨します。'
-      : '特例・要観測。全4枚が逆相です。外部ノイズや前提そのものの誤認が疑われるため、観測ログとして保留してください。')+'</p></div>';
+  const v0 = state.cards[0]; const vc0 = CARDS.find(x=>x.id===v0.id); const vIn0 = v0.phase===PHASE_IN;
+  const evLine = (i, label) => { const c = state.cards[i]; const mc = findMinor(c.suit, c.rank); const isIn = c.phase===PHASE_IN;
+    return '<p class="rc-text">' + label + '：' + c.suit + ' ' + c.rank + ' ― ' + (isIn ? mc.inS : mc.outS) + '</p>'; };
+  const readingHtml = '<div class="report-card"><h3>今日の読み</h3>' +
+    '<p class="rc-text">結論：' + String(vc0.id).padStart(2,'0') + ' ' + vc0.name + ' ― ' + (vIn0 ? vc0.inS : vc0.outS) + '</p>' +
+    '<p class="rc-text">この結論の根拠は、次の3枚です。</p>' +
+    evLine(1, '現状') + evLine(2, '気をつける点') + evLine(3, '今日の一手') + '</div>';
+  $('reportBody').innerHTML = readingHtml + cardsHtml + notesHtml + '<div class="report-card"><h3>REVIEW STATUS</h3><p class="rc-name">'+code+(review.overrideFlag?' (OVERRIDE)':'')+'</p>'+
+    '<p class="rc-text">'+(code==='ALLOW' ? (review.overrideFlag ? '結論のカードは逆向きですが、根拠の3枚がすべて順向きです。前提を思い切って変えることで、前に進める日です。' : '進めてよい日です。結論も根拠も、背中を押しています。'+(review.flaggedSlots.length ? 'ただし ' + review.flaggedSlots.join(', ') + ' は逆向きです。そこだけ軽く確かめてから進んでください。' : '逆向きのカードはありません。'))
+      : code==='HOLD' ? '今日は様子見がよい日です。結論と根拠が引っ張り合っています。'+(review.flaggedSlots.length ? review.flaggedSlots.join(' / ') + ' を確かめてから、着手を決めてください。' : '結論のカードが逆向きです。急がず様子を見てください。')
+      : code==='REVISE' ? 'やり方を見直す日です。結論も根拠も逆向きがちです。今日は始めず、問いを小さく分けて考え直してください。'
+      : '今日は無理をしない日です。4枚とも逆向きでした。体調や予定の乱れがないか確かめて、静かに過ごしてください。')+'</p></div>';
   $('reportOverlay').classList.add('open');
 }
 function openHistory(){
@@ -1018,7 +1047,7 @@ function init(){
   $('btnSoundTitle').addEventListener('click', toggleSound);
   $('btnSound').addEventListener('click', toggleSound);
   $('btnStart').addEventListener('click', ()=>{ startNew(); });
-  $('btnToTitle').addEventListener('click', ()=>{ showScreen('title'); });
+  $('btnToTitle').addEventListener('click', ()=>{ if (state && state.auto) return; showScreen('title'); });
   $('btnHistory').addEventListener('click', openHistory);
   $('btnHistoryTitle').addEventListener('click', openHistory);
   $('btnExportJson').addEventListener('click', ()=>{
@@ -1065,6 +1094,7 @@ function init(){
   ['pointerup','pointercancel'].forEach(ev=>dial.addEventListener(ev, ()=>{ dragging=false; }));
   dial.addEventListener('wheel', e=>{ e.preventDefault(); rotateDial(e.deltaY>0?3:-3); }, { passive:false });
   function rotateDial(delta, fromDrag){
+    if (state.auto) return;
     state.dialDeg += delta;
     if (state.lockedPhase){ state.lockedPhase = null; setStatus('ダイヤルが動いたため、ロックが解除されました。'); }
     const step = Math.floor(state.dialDeg/6);
@@ -1079,10 +1109,16 @@ function init(){
     if (leverDrag==null) return;
     const dy = Math.max(0, Math.min(48, e.clientY - leverDrag));
     lever.style.top = (2+dy)+'px';
-    if (dy >= 44){ leverDrag = null; lever.style.top='2px'; suppressLeverClick = true; tryEject(); }
+    if (dy >= 44){ leverDrag = null; lever.style.top='2px'; suppressLeverClick = true; userEject(); }
   });
   ['pointerup','pointercancel'].forEach(ev=>lever.addEventListener(ev, ()=>{ leverDrag=null; lever.style.top='2px'; }));
-  lever.addEventListener('click', ()=>{ if (suppressLeverClick){ suppressLeverClick=false; return; } tryEject(); });
+  lever.addEventListener('click', ()=>{ if (suppressLeverClick){ suppressLeverClick=false; return; } userEject(); });
+  function userEject(){
+    const before = state.cards.filter(Boolean).length;
+    tryEject();
+    const after = state.cards.filter(Boolean).length;
+    if (before === 0 && after === 1 && !state.done && !state.auto) startAutoEvidence();
+  }
   renderAll();
   if (typeof window.__ARCANA_TEST__ === 'undefined') scopeLoop();
 }
