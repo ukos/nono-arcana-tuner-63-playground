@@ -256,10 +256,10 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <img class="title-logo" src="logo.jpg" alt="ARCANA TUNER '63 アルカナ・チューナー タイトルロゴ">
     </div>
     <div class="menu">
-      <button type="button" class="primary" id="btnStart">はじめから</button>
-      <button type="button" id="btnContinue" style="display:none">つづきから</button>
+      <button type="button" class="primary" id="btnStart">START</button>
+      <button type="button" id="btnHistoryTitle">履歴</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.3</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.4</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
@@ -392,14 +392,6 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
   </div>
 </div>
 
-<dialog id="confirmDialog">
-  <p id="confirmText"></p>
-  <div class="d-row">
-    <button type="button" id="confirmNo">やめる</button>
-    <button type="button" class="danger" id="confirmYes">消して はじめから</button>
-  </div>
-</dialog>
-
 <script>
 'use strict';
 /* ================= data (GDD Part 1 canonical) ================= */
@@ -429,7 +421,7 @@ const CARDS = [
 ];
 const SLOT_NAMES = ['VERDICT','FACT','RISK','ACTION'];
 const SLOT_SUBS = ['結論','現状・前提','盲点・リスク','次の一手'];
-const SAVE_KEY = 'arcana_tuner_63_save_v1';
+const SETTINGS_KEY = 'arcana_tuner_63_settings_v1';
 const LOGS_KEY = 'arcana_tuner_63_logs_v1';
 const PHASE_IN = 'IN-PHASE', PHASE_OUT = 'OUT-OF-PHASE';
 /* ================= minor arcana (spec v0.3; design v0.1 canonical) ================= */
@@ -475,16 +467,6 @@ function drawMinor(usedKeys, rng){
   return pool[Math.floor(rng() * pool.length)];
 }
 /* card refs in state: {kind:'major', id, phase} | {kind:'minor', suit, rank, phase} */
-function serializeCardRef(c){
-  if (!c) return null;
-  if (c.kind === 'minor') return { kind:'minor', suit:c.suit, rank:c.rank, phase:c.phase };
-  return { id:c.id, phase:c.phase };
-}
-function reviveCardRef(c){
-  if (!c) return null;
-  if (c.kind === 'minor' || (c.suit && c.rank)) return { kind:'minor', suit:c.suit, rank:c.rank, phase:c.phase };
-  return { id:c.id, phase:c.phase };
-}
 /* ================= annotations (spec v0.3 §4; texts verbatim) ================= */
 const COHERENCE_TEXTS = {
   PULSE: {
@@ -701,25 +683,6 @@ function freshState(){
     targetFreq:null, lockedPhase:null, override:'AUTO',
     activeSlot:0, cards:[null,null,null,null], done:false, daySeq:1 };
 }
-function saveProgress(){
-  if (!state || state.done) { localStorage.removeItem(SAVE_KEY); refreshContinue(); return; }
-  const has = state.cards.some(Boolean) || state.query;
-  if (!has) { localStorage.removeItem(SAVE_KEY); refreshContinue(); return; }
-  localStorage.setItem(SAVE_KEY, JSON.stringify({
-    query: state.query, queryPreset: state.queryPreset, dialDeg: state.dialDeg,
-    targetFreq: state.targetFreq, activeSlot: state.activeSlot,
-    cards: state.cards.map(serializeCardRef), soundOn
-  }));
-  refreshContinue();
-}
-function loadProgress(){
-  try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; }
-  catch(e){ return null; }
-}
-function refreshContinue(){
-  const b = $('btnContinue'); if (!b) return;
-  b.style.display = loadProgress() ? '' : 'none';
-}
 function loadLogs(){
   let logs = [];
   try { logs = JSON.parse(localStorage.getItem(LOGS_KEY) || '[]'); } catch(e){ logs = []; }
@@ -925,27 +888,7 @@ function startNew(){
   document.querySelectorAll('#queryChips button').forEach(b=>b.classList.remove('sel'));
   showScreen('console');
   setStatus('電源を入れてください。');
-  renderAll(); saveProgress();
-}
-function resumeProgress(){
-  const p = loadProgress(); if (!p){ startNew(); return; }
-  state = freshState();
-  state.query = p.query||''; state.queryPreset = p.queryPreset||'';
-  state.dialDeg = typeof p.dialDeg==='number' ? p.dialDeg : 210;
-  state.targetFreq = p.targetFreq; state.activeSlot = p.activeSlot||0;
-  state.cards = (p.cards||[null,null,null,null]).map(reviveCardRef);
-  if (typeof p.soundOn==='boolean'){ soundOn = p.soundOn; syncSoundBtns(); }
-  state.daySeq = loadLogs().filter(e=>String(e.readingId||'').startsWith(jstDateKey(new Date()).replace(/-/g,''))).length + 1;
-  $('queryInput').value = state.queryPreset ? '' : state.query;
-  document.querySelectorAll('#queryChips button').forEach(b=>b.classList.toggle('sel', b.dataset.q===state.queryPreset));
-  showScreen('console');
-  $('powerToggle').checked = true;
-  state.powered = true; state.ready = false;
-  setStatus('ウォームアップ中…');
   renderAll();
-  setTimeout(()=>{ if (!state) return; state.ready = true;
-    setStatus('<span class="ready">READY</span> ― ダイヤルで波形を合わせ、LOCK してください。');
-    renderAll(); }, 1200);
 }
 function powerOn(){
   state.powered = true; state.ready = false;
@@ -957,13 +900,13 @@ function powerOn(){
     state.ready = true;
     if (state.targetFreq==null) state.targetFreq = pickTargetFreq(Math.random);
     setStatus('<span class="ready">READY</span> ― ダイヤルで波形を合わせ、LOCK してください。');
-    renderAll(); saveProgress();
+    renderAll();
   }, 2400);
 }
 function powerOff(){
   state.powered = false; state.ready = false; state.lockedPhase = null;
-  setStatus('電源を切りました。進行は保存されています。');
-  renderAll(); saveProgress();
+  setStatus('電源を切りました。');
+  renderAll();
 }
 function tryLock(){
   if (!(state.powered && state.ready) || state.done) return;
@@ -1001,9 +944,8 @@ function tryEject(){
     appendLog(entry);
     setTimeout(()=>SFX.stamp(), 120);
     setStatus('鑑定が完了しました。総合判定を刻印しました。');
-    localStorage.removeItem(SAVE_KEY); refreshContinue();
   }
-  renderAll(); saveProgress();
+  renderAll();
 }
 
 /* ---- report / history ---- */
@@ -1063,36 +1005,22 @@ function syncSoundBtns(){
   [$('btnSound'), $('btnSoundTitle')].forEach(b=>{ if (b) b.textContent = soundOn ? '♪' : '♪̸'; });
   if (!soundOn && audioCtx){ try { audioCtx.close(); } catch(e){} audioCtx = null; }
 }
-function toggleSound(){ soundOn = !soundOn; syncSoundBtns(); if (state) saveProgress(); }
+function toggleSound(){ soundOn = !soundOn; syncSoundBtns(); try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ soundOn })); } catch(e){} }
 
 /* ---- wiring ---- */
 function init(){
   state = freshState();
-  refreshContinue(); syncSoundBtns();
+  try { const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null'); if (s && typeof s.soundOn === 'boolean') soundOn = s.soundOn; } catch(e){}
+  syncSoundBtns();
   if (DEBUG){ $('debugBox').style.display=''; document.querySelectorAll('#debugBox button').forEach(b=>{
     b.addEventListener('click', ()=>{ state.override = b.dataset.ov; $('debugState').textContent = state.override; renderAll(); });
   }); }
   $('btnSoundTitle').addEventListener('click', toggleSound);
   $('btnSound').addEventListener('click', toggleSound);
-  let confirmStep = 0;
-  $('btnStart').addEventListener('click', ()=>{
-    if (!loadProgress()){ startNew(); return; }
-    confirmStep = 1;
-    $('confirmText').textContent = '進行中の鑑定があります。はじめから始めると、進行中の鑑定は消えます。（1／3）';
-    $('confirmDialog').showModal();
-  });
-  $('confirmYes').addEventListener('click', ()=>{
-    if (confirmStep < 3){
-      confirmStep++;
-      $('confirmText').textContent = '本当に消してよろしいですか？ 過去の鑑定ログは消えません。（'+confirmStep+'／3）';
-      return;
-    }
-    $('confirmDialog').close(); localStorage.removeItem(SAVE_KEY); startNew();
-  });
-  $('confirmNo').addEventListener('click', ()=>$('confirmDialog').close());
-  $('btnContinue').addEventListener('click', resumeProgress);
-  $('btnToTitle').addEventListener('click', ()=>{ saveProgress(); showScreen('title'); refreshContinue(); });
+  $('btnStart').addEventListener('click', ()=>{ startNew(); });
+  $('btnToTitle').addEventListener('click', ()=>{ showScreen('title'); });
   $('btnHistory').addEventListener('click', openHistory);
+  $('btnHistoryTitle').addEventListener('click', openHistory);
   $('btnExportJson').addEventListener('click', ()=>{
     const payload = JSON.stringify({ app: "ARCANA TUNER '63", schemaVersion: '1.2', exportedAt: jstIso(new Date()), logs: loadLogs() }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
@@ -1109,13 +1037,12 @@ function init(){
     b.addEventListener('click', ()=>{
       document.querySelectorAll('#queryChips button').forEach(x=>x.classList.remove('sel'));
       b.classList.add('sel'); state.queryPreset = b.dataset.q; state.query = b.dataset.q;
-      $('queryInput').value=''; SFX.click(); saveProgress();
+      $('queryInput').value=''; SFX.click();
     });
   });
   $('queryInput').addEventListener('input', e=>{
     state.query = e.target.value.trim(); state.queryPreset = '';
     document.querySelectorAll('#queryChips button').forEach(x=>x.classList.remove('sel'));
-    saveProgress();
   });
   $('powerToggle').addEventListener('change', e=>{ SFX.click(); e.target.checked ? powerOn() : powerOff(); });
   $('btnLock').addEventListener('click', tryLock);
