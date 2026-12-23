@@ -239,7 +239,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <button type="button" class="primary" id="btnStart">はじめから</button>
       <button type="button" id="btnContinue" style="display:none">つづきから</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.3.0</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.4.0</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
@@ -412,6 +412,122 @@ const SLOT_SUBS = ['結論','現状・前提','盲点・リスク','次の一手
 const SAVE_KEY = 'arcana_tuner_63_save_v1';
 const LOGS_KEY = 'arcana_tuner_63_logs_v1';
 const PHASE_IN = 'IN-PHASE', PHASE_OUT = 'OUT-OF-PHASE';
+/* ================= minor arcana (spec v0.3; design v0.1 canonical) ================= */
+const SUITS = {
+  PULSE:  { jp:'出力・推進',     color:'#D95B30', role:'稼働率、熱量、着手スピード、実験の試行回数' },
+  SIGNAL: { jp:'共鳴・関係',     color:'#1F6E78', role:'空気感、合意、士気、受信の明瞭度、場との相性' },
+  VECTOR: { jp:'論理・切り分け', color:'#2B2A29', role:'仕様、検証ログ、境界線、リスク要因、鋭い指摘' },
+  PAYLOAD:{ jp:'資源・実体',     color:'#E0A526', role:'予算、工数、機材、実績、保存できる成果物' }
+};
+const MINOR_RANKS = ['ACE','02','03','04','05','06','07','08','09','10','SCOUT','COURIER','DIRECTOR','CHIEF'];
+/* pip short texts [IN, OUT] per suit — verbatim from minor-arcana-design-v0.1 §2 */
+const MINOR_PIP_TEXTS = {
+  ACE:{ PULSE:['始動スパイク正常','空回りする点火'], SIGNAL:['澄んだ初受信','感度の揺らぎ'], VECTOR:['論点が一刀両断','切れ味過多'], PAYLOAD:['確かな初期ロット','担保不足の約束'] },
+  '02':{ PULSE:['二系統の並走','出力の二股'], SIGNAL:['相互確認が成立','温度差の露呈'], VECTOR:['比較検証が機能','決め手欠如'], PAYLOAD:['最小限の配分','やりくり限界'] },
+  '03':{ PULSE:['拡散と手応え','散漫な連射'], SIGNAL:['共有の輪が完成','外部ノイズ混入'], VECTOR:['切り分け完了','摩擦の顕在化'], PAYLOAD:['基盤の定着','過不足の偏り'] },
+  '04':{ PULSE:['待機ループ安定','過冷却の停滞'], SIGNAL:['静かな合意','閉鎖的な同調'], VECTOR:['守りの境界線','視野狭窄'], PAYLOAD:['手持ちの温存','出し惜しみ'] },
+  '05':{ PULSE:['負荷テスト突入','過熱と消耗'], SIGNAL:['違和感の露呈','孤立と誤解'], VECTOR:['衝突と反証','論点の摩耗'], PAYLOAD:['欠損の可視化','損耗の放置'] },
+  '06':{ PULSE:['順調な巡航','過去の惰性'], SIGNAL:['信頼の往復','依存の残響'], VECTOR:['整理と収束','既定路線への固執'], PAYLOAD:['還元と回収','貸借の歪み'] },
+  '07':{ PULSE:['防衛ライン維持','孤軍奮闘'], SIGNAL:['芯のある拒否','疑心暗鬼'], VECTOR:['根拠の死守','揚げ足取り'], PAYLOAD:['権利の保全','維持コスト増'] },
+  '08':{ PULSE:['高速テレメトリ','制御不能の加速'], SIGNAL:['一斉同調','情報の氾濫'], VECTOR:['急転の判断','拙速な断定'], PAYLOAD:['搬入完了','梱包ミス'] },
+  '09':{ PULSE:['粘り腰の完走','限界手前の張り'], SIGNAL:['腹の括り','警戒の過剰'], VECTOR:['最終防衛線','袋小路の予感'], PAYLOAD:['備蓄十分','過剰在庫'] },
+  '10':{ PULSE:['臨界突破・次段へ','過負荷シャットダウン'], SIGNAL:['飽和と解放','感情のオーバーフロー'], VECTOR:['結論の確定','破綻寸前の理屈'], PAYLOAD:['完納・集積','重荷の超過'] }
+};
+/* court short texts [IN, OUT] per rank — verbatim from minor-arcana-design-v0.1 §3 (shared across suits) */
+const MINOR_COURT_TEXTS = {
+  SCOUT:['小さな仮説検証・新着ログの芽','確認不足の速報・見習いミス'],
+  COURIER:['突破力・即断即決の運び屋','突貫工事・前後の文脈無視'],
+  DIRECTOR:['成熟した判断・文脈の統合','感情バイアス・内輪の忖度'],
+  CHIEF:['構造の掌握・揺るがない基準','権威の硬直・現場乖離']
+};
+const MINOR_CARDS = [];
+Object.keys(SUITS).forEach(suit => {
+  MINOR_RANKS.forEach(rank => {
+    const t = MINOR_COURT_TEXTS[rank] || MINOR_PIP_TEXTS[rank][suit];
+    MINOR_CARDS.push({ suit, rank, inS: t[0], outS: t[1] });
+  });
+});
+function minorKey(m){ return m.suit + ':' + m.rank; }
+function findMinor(suit, rank){ return MINOR_CARDS.find(m => m.suit===suit && m.rank===rank); }
+function drawMinor(usedKeys, rng){
+  const pool = MINOR_CARDS.filter(m => !usedKeys.includes(minorKey(m)));
+  if (!pool.length) return null;
+  return pool[Math.floor(rng() * pool.length)];
+}
+/* card refs in state: {kind:'major', id, phase} | {kind:'minor', suit, rank, phase} */
+function serializeCardRef(c){
+  if (!c) return null;
+  if (c.kind === 'minor') return { kind:'minor', suit:c.suit, rank:c.rank, phase:c.phase };
+  return { id:c.id, phase:c.phase };
+}
+function reviveCardRef(c){
+  if (!c) return null;
+  if (c.kind === 'minor' || (c.suit && c.rank)) return { kind:'minor', suit:c.suit, rank:c.rank, phase:c.phase };
+  return { id:c.id, phase:c.phase };
+}
+/* ================= annotations (spec v0.3 §4; texts verbatim) ================= */
+const COHERENCE_TEXTS = {
+  PULSE: {
+    IN:'支配系統は PULSE（出力）です。稼働と着手の熱量が本日の推進力になっています。勢いを止めず、試行回数を稼いでください。',
+    OUT:'支配系統は PULSE（出力）ですが、逆相に偏っています。過熱と空回りの点検を、着手より先に行ってください。',
+    BALANCED:'支配系統は PULSE（出力）ですが、位相は拮抗しています。出力の出しどころを1系統に絞ると流れが定まります。'
+  },
+  SIGNAL: {
+    IN:'支配系統は SIGNAL（共鳴）です。場の空気と合意が本日の受信感度を決めています。共有の輪を先に整えてください。',
+    OUT:'支配系統は SIGNAL（共鳴）ですが、逆相に偏っています。温度差と誤読が支配要因です。一次情報だけを残して確認し直してください。',
+    BALANCED:'支配系統は SIGNAL（共鳴）ですが、位相は拮抗しています。合意できている点と、できていない点を分けてください。'
+  },
+  VECTOR: {
+    IN:'支配系統は VECTOR（論理）です。仕様と検証を先に固めることが、本日の最短路になっています。',
+    OUT:'支配系統は VECTOR（論理）ですが、逆相に偏っています。論点の摩耗と決め手の欠如が支配要因です。比較の基準を1つに定めてください。',
+    BALANCED:'支配系統は VECTOR（論理）ですが、位相は拮抗しています。切り分けは進んでいますが、結論の確定はまだ先です。'
+  },
+  PAYLOAD: {
+    IN:'支配系統は PAYLOAD（実体）です。予算・工数・機材といった手持ちが、本日の土台になっています。配分を明文化してください。',
+    OUT:'支配系統は PAYLOAD（実体）ですが、逆相に偏っています。担保不足と損耗が支配要因です。手持ちの棚卸しを先に行ってください。',
+    BALANCED:'支配系統は PAYLOAD（実体）ですが、位相は拮抗しています。温存すべきものと、投入すべきものを分けてください。'
+  }
+};
+const HIGH_RANKS = ['08','09','10','CHIEF'];
+/* cards: slot-ordered refs (verdict first). Evidence refs carry suit/rank. */
+function computeAnnotations(cards){
+  const ev = cards.slice(1);
+  let coherence = null;
+  const bySuit = {};
+  ev.forEach(c => { if (c && c.suit) (bySuit[c.suit] = bySuit[c.suit] || []).push(c); });
+  Object.keys(bySuit).forEach(suit => {
+    const g = bySuit[suit];
+    if (g.length >= 2){
+      const inN = g.filter(c => c.phase === PHASE_IN).length;
+      const pattern = inN * 2 > g.length ? 'IN' : (inN * 2 < g.length ? 'OUT' : 'BALANCED');
+      coherence = { suit, pattern, triple: g.length === 3 };
+    }
+  });
+  const risk = cards[2];
+  const contradiction = !!(cards[0] && cards[0].phase === PHASE_IN && risk && risk.phase === PHASE_OUT && HIGH_RANKS.includes(risk.rank));
+  return { coherence, contradiction };
+}
+function coherenceText(coh){
+  if (!coh) return '';
+  return (coh.triple ? '全証跡が同一系統です。' : '') + COHERENCE_TEXTS[coh.suit][coh.pattern];
+}
+function contradictionText(cards){
+  const risk = cards[2];
+  return '注意：大枠は前進可ですが、RISK の ' + risk.suit + ' ' + risk.rank + ' が逆相の高ランクで出ています。この箇所だけ検証なしに押すと事故ります。着手前に、この1点の点検を挟んでください。';
+}
+function patternJp(p){ return p === 'IN' ? '同相優勢' : p === 'OUT' ? '逆相優勢' : '拮抗'; }
+function minorGlyphSVG(suit){
+  const s = SUITS[suit] || SUITS.PULSE;
+  const c = s.color;
+  const inner = {
+    PULSE:'<line x1="32" y1="8" x2="32" y2="28" stroke="'+c+'" stroke-width="3.5"/><path d="M32 54 C23 43 25 31 32 24 C39 31 41 43 32 54 Z" fill="'+c+'"/><circle cx="32" cy="40" r="3.5" fill="#F2EBE0"/>',
+    SIGNAL:'<circle cx="32" cy="10" r="3.5" fill="#D95B30"/><path d="M22 18 A13 13 0 0 1 42 18" fill="none" stroke="'+c+'" stroke-width="3"/><path d="M15 27 A21 17 0 0 0 49 27 Z" fill="'+c+'"/><line x1="32" y1="42" x2="32" y2="50" stroke="'+c+'" stroke-width="3.5"/><line x1="21" y1="54" x2="43" y2="54" stroke="'+c+'" stroke-width="3.5"/>',
+    VECTOR:'<line x1="10" y1="32" x2="42" y2="32" stroke="'+c+'" stroke-width="4"/><path d="M40 19 L57 32 L40 45 Z" fill="'+c+'"/><path d="M12 24 L22 32 L12 40" fill="none" stroke="'+c+'" stroke-width="3"/>',
+    PAYLOAD:'<ellipse cx="32" cy="24" rx="19" ry="7.5" fill="'+c+'" stroke="#2B2A29" stroke-width="2"/><path d="M13 24 L13 39 A19 7.5 0 0 0 51 39 L51 24" fill="'+c+'" stroke="#2B2A29" stroke-width="2"/><circle cx="22" cy="23" r="1.8" fill="#2B2A29"/><circle cx="32" cy="21.5" r="1.8" fill="#2B2A29"/><circle cx="42" cy="23" r="1.8" fill="#2B2A29"/>'
+  };
+  return '<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect x="3" y="3" width="58" height="58" rx="10" fill="#F2EBE0" stroke="'+c+'" stroke-width="2.5"/>' + (inner[suit] || inner.PULSE) + '</svg>';
+}
+
 
 /* ================= pure logic (testable) ================= */
 function computePhase(dialFreq, targetFreq){
@@ -464,36 +580,52 @@ function buildLogEntry(state, now){
   const day = jstDateKey(now);
   const seq = String(state.daySeq).padStart(3,'0');
   const review = evaluateReview(state.cards);
+  const ann = computeAnnotations(state.cards);
   return {
-    schemaVersion: '1.1',
+    schemaVersion: '1.2',
     readingId: day.replace(/-/g,'') + '_' + seq,
     timestamp: jstIso(now),
     query: state.query || '今日の運勢',
     reviewStatus: review.status,
     overrideFlag: review.overrideFlag,
     flaggedSlots: review.flaggedSlots,
-    cards: state.cards.map((c,i)=>({ slot: SLOT_NAMES[i], id: c.id, name: c.name, phase: c.phase }))
+    coherence: ann.coherence,
+    contradiction: ann.contradiction,
+    cards: state.cards.map((c,i)=>{
+      if (c && c.kind === 'minor'){
+        return { slot: SLOT_NAMES[i], arcanaType:'MINOR', suit: c.suit, rank: c.rank, name: c.suit + ' ' + c.rank, phase: c.phase };
+      }
+      const card = CARDS.find(x=>x.id===c.id) || CARDS[0];
+      return { slot: SLOT_NAMES[i], arcanaType:'MAJOR', id: card.id, name: card.name, phase: c.phase };
+    })
   };
 }
 /* migrate a prototype-era log entry ({num,status:'ALLOW // 承認',timestamp:locale}) to spec schema; returns null if already new or unusable */
 function migrateLogEntry(e){
   if (!e || typeof e !== 'object') return null;
   if (e.schemaVersion && Array.isArray(e.cards) && e.cards.length && 'id' in e.cards[0]){
-    if (typeof e.overrideFlag !== 'boolean' || !Array.isArray(e.flaggedSlots)){
-      const r = evaluateReview(e.cards);
-      return Object.assign({}, e, { overrideFlag: r.overrideFlag, flaggedSlots: r.flaggedSlots });
-    }
-    return e;
+    if (e.schemaVersion === '1.2' && e.cards.every(c=>c.arcanaType) && 'coherence' in e && 'contradiction' in e) return e;
+    const r = evaluateReview(e.cards);
+    return Object.assign({}, e, {
+      schemaVersion: '1.2',
+      overrideFlag: typeof e.overrideFlag === 'boolean' ? e.overrideFlag : r.overrideFlag,
+      flaggedSlots: Array.isArray(e.flaggedSlots) ? e.flaggedSlots : r.flaggedSlots,
+      coherence: 'coherence' in e ? e.coherence : null,
+      contradiction: 'contradiction' in e ? e.contradiction : false,
+      cards: e.cards.map(c => c.arcanaType ? c : Object.assign({}, c, { arcanaType:'MAJOR' }))
+    });
   }
   if (!Array.isArray(e.cards) || !e.cards.length || !('num' in e.cards[0])) return null;
   const code = String(e.status||'').split(' ')[0];
   const mapped = e.cards.map((c,i)=>{
     const card = CARDS.find(x=>x.id===Number(c.num)) || CARDS[0];
-    return { slot: SLOT_NAMES[i] || ('SLOT'+i), id: card.id, name: card.name, phase: c.phase===PHASE_IN?PHASE_IN:PHASE_OUT };
+    return { slot: SLOT_NAMES[i] || ('SLOT'+i), arcanaType:'MAJOR', id: card.id, name: card.name, phase: c.phase===PHASE_IN?PHASE_IN:PHASE_OUT };
   });
   const r = mapped.length === 4 ? evaluateReview(mapped) : { overrideFlag:false, flaggedSlots:[] };
   return {
-    schemaVersion: '1.1',
+    schemaVersion: '1.2',
+    coherence: null,
+    contradiction: false,
     readingId: 'legacy_' + String(e.timestamp||'').replace(/\D/g,'').slice(0,14),
     timestamp: String(e.timestamp||''),
     query: e.query || '',
@@ -553,7 +685,7 @@ function saveProgress(){
   localStorage.setItem(SAVE_KEY, JSON.stringify({
     query: state.query, queryPreset: state.queryPreset, dialDeg: state.dialDeg,
     targetFreq: state.targetFreq, activeSlot: state.activeSlot,
-    cards: state.cards.map(c=>c?{id:c.id,phase:c.phase}:null), soundOn
+    cards: state.cards.map(serializeCardRef), soundOn
   }));
   refreshContinue();
 }
@@ -627,6 +759,15 @@ function renderSlots(){
     el.classList.toggle('active', state.powered && state.ready && !state.done && state.activeSlot===i);
     if (!c){
       el.innerHTML = '<p class="slot-name">'+SLOT_NAMES[i]+' <small>'+SLOT_SUBS[i]+'</small></p><p class="empty">― 未排出 ―</p>';
+    } else if (c.kind === 'minor') {
+      const mc = findMinor(c.suit, c.rank);
+      const isIn = c.phase===PHASE_IN;
+      el.innerHTML = '<p class="slot-name">'+SLOT_NAMES[i]+' <small>'+SLOT_SUBS[i]+'</small></p>'+
+        '<div class="card-view">'+minorGlyphSVG(c.suit)+'<div>'+
+        '<p class="cname">'+c.suit+' '+c.rank+'</p>'+
+        '<p class="csub">'+SUITS[c.suit].jp+'</p>'+
+        '<span class="cphase '+(isIn?'in':'out')+'">'+(isIn?'IN-PHASE':'OUT-OF-PHASE')+'</span>'+
+        '<p class="ctext">'+(isIn?mc.inS:mc.outS)+'</p></div></div>';
     } else {
       const card = CARDS.find(x=>x.id===c.id);
       const isIn = c.phase===PHASE_IN;
@@ -645,7 +786,10 @@ function renderSlots(){
     const sub = code==='ALLOW' ? (r.overrideFlag ? '承認（OVERRIDE）・前提を覆す強い追い風' : '承認・前進可')
       : code==='HOLD' ? '条件付き・要確認' : code==='REVISE' ? '見直し・待機推奨' : '特例・要観測（全4枚が逆相）';
     const flags = r.flaggedSlots.length ? '<p class="stamp-flags">FLAGS: ' + r.flaggedSlots.join(', ') + ' ― 要再点検</p>' : '';
-    area.innerHTML = '<span class="stamp '+code+'">'+code+(r.overrideFlag?' (OVERRIDE)':'')+'</span><p class="stamp-sub">'+sub+' ― ログに保存しました</p>' + flags;
+    const ann = computeAnnotations(state.cards);
+    const coh = ann.coherence ? '<p class="stamp-sub">'+coherenceText(ann.coherence)+'</p>' : '';
+    const con = ann.contradiction ? '<p class="stamp-flags">'+contradictionText(state.cards)+'</p>' : '';
+    area.innerHTML = '<span class="stamp '+code+'">'+code+(r.overrideFlag?' (OVERRIDE)':'')+'</span><p class="stamp-sub">'+sub+' ― ログに保存しました</p>' + flags + coh + con;
   } else {
     const n = state.cards.filter(Boolean).length;
     area.innerHTML = '<p class="stamp-none">排出 '+n+' / 4 ― 4枚そろうと総合判定が刻印されます</p>';
@@ -750,7 +894,7 @@ function resumeProgress(){
   state.query = p.query||''; state.queryPreset = p.queryPreset||'';
   state.dialDeg = typeof p.dialDeg==='number' ? p.dialDeg : 210;
   state.targetFreq = p.targetFreq; state.activeSlot = p.activeSlot||0;
-  state.cards = (p.cards||[null,null,null,null]).map(c=>c?{id:c.id,phase:c.phase}:null);
+  state.cards = (p.cards||[null,null,null,null]).map(reviveCardRef);
   if (typeof p.soundOn==='boolean'){ soundOn = p.soundOn; syncSoundBtns(); }
   state.daySeq = loadLogs().filter(e=>String(e.readingId||'').startsWith(jstDateKey(new Date()).replace(/-/g,''))).length + 1;
   $('queryInput').value = state.queryPreset ? '' : state.query;
@@ -793,10 +937,19 @@ function tryLock(){
 function tryEject(){
   if (!(state.powered && state.ready) || state.done) return;
   if (!state.lockedPhase){ setStatus('先に LOCK PHASE で位相を固定してください。'); return; }
-  const used = state.cards.filter(Boolean).map(c=>c.id);
-  const card = drawCard(used, Math.random);
-  if (!card) return;
-  state.cards[state.activeSlot] = { id: card.id, phase: state.lockedPhase };
+  const slot = state.activeSlot;
+  let ref;
+  if (slot === 0){
+    const card = drawCard([], Math.random);
+    if (!card) return;
+    ref = { kind:'major', id: card.id, phase: state.lockedPhase };
+  } else {
+    const usedKeys = state.cards.filter(c=>c && c.kind==='minor').map(minorKey);
+    const mc = drawMinor(usedKeys, Math.random);
+    if (!mc) return;
+    ref = { kind:'minor', suit: mc.suit, rank: mc.rank, phase: state.lockedPhase };
+  }
+  state.cards[slot] = ref;
   SFX.eject();
   state.lockedPhase = null;
   if (state.activeSlot < 3){
@@ -805,8 +958,7 @@ function tryEject(){
     setStatus(SLOT_NAMES[state.activeSlot-1]+' を排出しました。次は '+SLOT_NAMES[state.activeSlot]+'（'+SLOT_SUBS[state.activeSlot]+'）です。');
   } else {
     state.done = true;
-    const entry = buildLogEntry({ query: state.query, cards: state.cards.map((c,i)=>{
-      const cd = CARDS.find(x=>x.id===c.id); return { id: cd.id, name: cd.name, phase: c.phase }; }), daySeq: state.daySeq }, new Date());
+    const entry = buildLogEntry({ query: state.query, cards: state.cards, daySeq: state.daySeq }, new Date());
     appendLog(entry);
     setTimeout(()=>SFX.stamp(), 120);
     setStatus('鑑定が完了しました。総合判定を刻印しました。');
@@ -820,16 +972,31 @@ function openReport(){
   if (!state.done) return;
   const review = evaluateReview(state.cards);
   const code = review.status;
+  const ann = computeAnnotations(state.cards);
   $('reportMeta').textContent = '問い：' + (state.query || '今日の運勢') + ' ／ 総合判定：' + code +
     (review.overrideFlag ? ' (OVERRIDE)' : '') +
-    (review.flaggedSlots.length ? ' ／ FLAGS: ' + review.flaggedSlots.join(', ') : '');
-  $('reportBody').innerHTML = state.cards.map((c,i)=>{
-    const card = CARDS.find(x=>x.id===c.id);
+    (review.flaggedSlots.length ? ' ／ FLAGS: ' + review.flaggedSlots.join(', ') : '') +
+    (ann.coherence ? ' ／ 支配要因：' + ann.coherence.suit + '（' + patternJp(ann.coherence.pattern) + '）' : '');
+  const cardsHtml = state.cards.map((c,i)=>{
     const isIn = c.phase===PHASE_IN;
+    if (c.kind === 'minor'){
+      const mc = findMinor(c.suit, c.rank);
+      const s = SUITS[c.suit];
+      return '<div class="report-card"><h3>'+SLOT_NAMES[i]+'（'+SLOT_SUBS[i]+'） ― '+(isIn?'IN-PHASE（同相）':'OUT-OF-PHASE（逆相）')+'</h3>'+
+        '<p class="rc-name">'+c.suit+' '+c.rank+'（'+s.jp+'）</p>'+
+        '<p class="rc-text">系統の役割：'+s.role+'</p>'+
+        '<p class="rc-text">'+(isIn?mc.inS:mc.outS)+'</p></div>';
+    }
+    const card = CARDS.find(x=>x.id===c.id);
     return '<div class="report-card"><h3>'+SLOT_NAMES[i]+'（'+SLOT_SUBS[i]+'） ― '+(isIn?'IN-PHASE（同相）':'OUT-OF-PHASE（逆相）')+'</h3>'+
       '<p class="rc-name">'+String(card.id).padStart(2,'0')+' '+card.name+'（'+card.sub+'）</p>'+
       '<p class="rc-text">'+(isIn?card.inT:card.outT)+'</p></div>';
-  }).join('') + '<div class="report-card"><h3>REVIEW STATUS</h3><p class="rc-name">'+code+(review.overrideFlag?' (OVERRIDE)':'')+'</p>'+
+  }).join('');
+  const notes = [];
+  if (ann.coherence) notes.push(coherenceText(ann.coherence));
+  if (ann.contradiction) notes.push(contradictionText(state.cards));
+  const notesHtml = notes.length ? '<div class="report-card"><h3>注記 ― ANNOTATIONS</h3>' + notes.map(t=>'<p class="rc-text">'+t+'</p>').join('') + '</div>' : '';
+  $('reportBody').innerHTML = cardsHtml + notesHtml + '<div class="report-card"><h3>REVIEW STATUS</h3><p class="rc-name">'+code+(review.overrideFlag?' (OVERRIDE)':'')+'</p>'+
     '<p class="rc-text">'+(code==='ALLOW' ? (review.overrideFlag ? '承認（OVERRIDE）。証跡3枚がすべて同相のため、結論の逆相を上書きして前進可。前提の刷新を伴う突破です。' : '承認・前進可。結論は同相で、証跡の過半が裏付けています。'+(review.flaggedSlots.length ? '残る ' + review.flaggedSlots.join(', ') + ' のみ軽く確認して進行可。' : '全証跡が整合しています。'))
       : code==='HOLD' ? '条件付き・要確認。結論と証跡が拮抗しています。'+(review.flaggedSlots.length ? review.flaggedSlots.join(' / ') + ' を再点検してから着手してください。' : '結論の逆相を要確認。')
       : code==='REVISE' ? '見直し・待機推奨。結論・証跡ともに逆相優勢です。今日は着手せず、問いの切り分けと再チューニングを推奨します。'
@@ -843,6 +1010,8 @@ function openHistory(){
     '<div class="log-item"><div class="li-date">'+e.timestamp+' ／ '+e.readingId+'</div>'+
     '<div class="li-q">問い：'+(e.query||'―')+' ／ 判定：'+e.reviewStatus+(e.overrideFlag?' (OVERRIDE)':'')+'</div>'+
     (e.flaggedSlots && e.flaggedSlots.length ? '<div class="li-cards" style="color:var(--orange);font-weight:700">FLAGS: '+e.flaggedSlots.join(', ')+'</div>' : '')+
+    (e.coherence ? '<div class="li-cards">支配要因：'+e.coherence.suit+'（'+patternJp(e.coherence.pattern)+(e.coherence.triple?'・全証跡同一':'')+'）</div>' : '')+
+    (e.contradiction ? '<div class="li-cards" style="color:var(--orange);font-weight:700">CONTRADICTION 注記あり</div>' : '')+
     '<div class="li-cards">'+e.cards.map(c=>c.slot+': '+c.name+'（'+(c.phase===PHASE_IN?'同相':'逆相')+'）').join('<br>')+'</div></div>'
   ).join('') || '<p>鑑定を完了すると、ここに記録が残ります。</p>';
   $('historyOverlay').classList.add('open');
@@ -884,7 +1053,7 @@ function init(){
   $('btnToTitle').addEventListener('click', ()=>{ saveProgress(); showScreen('title'); refreshContinue(); });
   $('btnHistory').addEventListener('click', openHistory);
   $('btnExportJson').addEventListener('click', ()=>{
-    const payload = JSON.stringify({ app: "ARCANA TUNER '63", schemaVersion: '1.1', exportedAt: jstIso(new Date()), logs: loadLogs() }, null, 2);
+    const payload = JSON.stringify({ app: "ARCANA TUNER '63", schemaVersion: '1.2', exportedAt: jstIso(new Date()), logs: loadLogs() }, null, 2);
     const blob = new Blob([payload], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
