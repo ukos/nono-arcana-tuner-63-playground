@@ -60,6 +60,7 @@ button{font-family:inherit;cursor:pointer;color:var(--charcoal);white-space:nowr
 .icon-btn{
   width:56px;height:56px;border-radius:10px;border:2.5px solid var(--line);
   background:var(--panel);font-size:20px;box-shadow:3px 3px 0 rgba(43,42,41,.85);
+  display:flex;align-items:center;justify-content:center;padding:0;text-align:center;
 }
 .icon-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
 .ver-chip{font-size:11px;color:#7a7263;letter-spacing:.14em;text-align:center;margin-top:16px}
@@ -72,6 +73,7 @@ button{font-family:inherit;cursor:pointer;color:var(--charcoal);white-space:nowr
   background:var(--panel);font-weight:700;font-size:12px;box-shadow:2px 2px 0 rgba(43,42,41,.85);
 }
 .small-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(43,42,41,.85)}
+#btnSound{text-align:center}
 .panel{
   border:2.5px solid var(--line);background:var(--panel);border-radius:12px;
   box-shadow:var(--shadow);padding:14px;margin-bottom:14px;position:relative;
@@ -253,7 +255,7 @@ dialog button.danger{background:var(--orange);color:var(--ivory)}
       <button type="button" class="primary" id="btnStart">はじめから</button>
       <button type="button" id="btnContinue" style="display:none">つづきから</button>
     </div>
-    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.1</p>
+    <p class="ver-chip">ARCANA TUNER '63 ・ v0.6.2</p>
   </section>
 
   <!-- ================= CONSOLE ================= -->
@@ -908,7 +910,7 @@ function scopeLoop(){
 
 /* ---- flow ---- */
 function showScreen(which){
-  $('titleScreen').style.display = which==='title' ? 'block' : 'none';
+  $('titleScreen').style.display = which==='title' ? '' : 'none';
   $('consoleScreen').style.display = which==='console' ? 'block' : 'none';
 }
 function startNew(){
